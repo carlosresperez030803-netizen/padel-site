@@ -9,7 +9,8 @@ import { capitalizeFirst, money, todayIn, zonedDayRange } from "@/lib/format";
 import { signOut } from "./login/actions";
 import { AgendaGrid, type AgendaBooking } from "./agenda-grid";
 import { CashClose, type CashLine } from "./cash-close";
-import { AutoRefresh } from "../f/[token]/auto-refresh";
+import { AutoRefresh } from "@/components/auto-refresh";
+import { METHOD_LABEL } from "@/lib/labels";
 
 export const metadata: Metadata = { title: "Panel del club", robots: { index: false, follow: false } };
 
@@ -66,8 +67,9 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
 
   // Horario visible: apertura y cierre del día (horas completas).
   const toH = (t: string) => Number(t.slice(0, 2)) + Number(t.slice(3, 5)) / 60;
-  const dayOpens = Math.floor(Math.min(...(hours ?? []).map((h) => toH(h.opens_at)), 24));
-  const closes = Math.ceil(Math.max(...(hours ?? []).map((h) => (toH(h.closes_at) <= toH(h.opens_at) ? 24 : toH(h.closes_at))), 0)) || 24;
+  const open = hours ?? [];
+  const dayOpens = open.length ? Math.floor(Math.min(...open.map((h) => toH(h.opens_at)))) : 7;
+  const closes = open.length ? Math.ceil(Math.max(...open.map((h) => (toH(h.closes_at) <= toH(h.opens_at) ? 24 : toH(h.closes_at))))) : 23;
   // Como en la maqueta, la agenda arranca en la tarde (lo más ocupado) salvo que haya reservas antes o se pida el día completo.
   const hourIn = (iso: string) => Number(new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", hourCycle: "h23" }).format(new Date(iso)));
   const earliest = Math.min(...list.map((b) => hourIn(b.starts_at)), 16);
@@ -126,7 +128,6 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
   );
 }
 
-const METHOD_LABEL: Record<string, string> = { transfer: "Transferencia", cash: "Efectivo", card: "Terminal" };
 
 // P58: corte del día. Lo cobrado sale de los movimientos del día (zona del club), no de la fecha del partido.
 function Caja({ clubId, date, canClose, bookings, lines, closed }: {

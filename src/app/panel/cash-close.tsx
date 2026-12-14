@@ -2,9 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { money } from "@/lib/format";
+import { METHOD_LABEL as LABEL, type PaymentMethod as Method } from "@/lib/labels";
 import { closeCashDay } from "./actions";
 
-type Method = "transfer" | "cash" | "card";
 export type CashLine = {
   method: Method;
   deposit_cents: number;
@@ -15,7 +15,6 @@ export type CashLine = {
   note: string | null;
 };
 
-const LABEL: Record<Method, string> = { cash: "Efectivo", card: "Terminal", transfer: "Transferencia" };
 const DECLARED_LABEL: Record<Method, string> = { cash: "Contado", card: "Cierre de terminal", transfer: "Visto en el banco" };
 const ORDER: Method[] = ["cash", "card", "transfer"];
 

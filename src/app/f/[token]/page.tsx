@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { Ball } from "@/components/ball";
 import { createPublicClient } from "@/lib/supabase/public";
 import { capitalizeFirst, dateTimeIn, money, timeIn } from "@/lib/format";
-import { AutoRefresh } from "./auto-refresh";
+import { AutoRefresh } from "@/components/auto-refresh";
 import { ShareButton } from "./share-button";
 
 // El enlace es el comprobante: que no lo indexen buscadores.

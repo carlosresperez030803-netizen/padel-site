@@ -2,6 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { money, timeIn } from "@/lib/format";
+import { METHOD_LABEL as METHOD } from "@/lib/labels";
 import { markPayment, reversePayment } from "./actions";
 
 export type Payment = {
@@ -30,7 +31,6 @@ type Booking = {
   payments: Payment[];
 };
 
-const METHOD: Record<Payment["method"], string> = { transfer: "Transferencia", cash: "Efectivo", card: "Terminal" };
 const STATUS: Record<string, [string, string]> = {
   reserved: ["Esperando anticipo", "a"],
   confirmed: ["Confirmada", "l"],
