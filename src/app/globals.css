@@ -167,3 +167,69 @@ body {
   .panel .p-sheet-wrap { position: static; padding: 0; margin-bottom: 16px; }
   .panel .p-sheet-wrap .p-sheet { box-shadow: none; }
 }
+
+/* ─── Directa: portada del club, pasos y horarios con disponibilidad ────── */
+.directa .d-hero { position: relative; overflow: hidden; color: #fff; padding: 16px 18px 46px;
+  background: radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--brand) 70%, #7fd3a8) 0%, var(--brand) 45%,
+    color-mix(in srgb, var(--brand) 70%, #04170f) 100%); }
+.directa .d-hero-in { position: relative; max-width: 1040px; margin-inline: auto; }
+.directa .d-hero-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.directa .d-hero .d-logo b { color: #fff; }
+.directa .d-org { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 999px; font-size: 14px;
+  font-weight: 700; color: #fff; border: 1px solid rgba(255,255,255,.45); background: rgba(255,255,255,.08); backdrop-filter: blur(6px); }
+.directa .d-org:hover { background: rgba(255,255,255,.18); }
+.directa .d-org:focus-visible, .directa button:focus-visible, .directa a:focus-visible { outline: 3px solid #9be3bd; outline-offset: 2px; }
+.directa .d-hero-h { font-size: 38px; line-height: 1; font-weight: 800; letter-spacing: -.04em; margin: 30px 0 10px; max-width: 12ch; }
+.directa .d-hero-p { font-size: 15px; line-height: 1.45; color: rgba(255,255,255,.82); max-width: 36ch; margin: 0; }
+.directa .d-court { position: absolute; width: 330px; right: -110px; top: 34px; fill: rgba(255,255,255,.05); stroke: rgba(255,255,255,.28);
+  stroke-width: 1.2; transform: perspective(600px) rotateX(52deg) rotateZ(-24deg); transform-origin: center; pointer-events: none; }
+.directa .d-court .net { stroke: rgba(255,255,255,.6); stroke-width: 2.4; stroke-dasharray: 3 2; }
+
+/* La hoja de reserva sube sobre la portada. */
+.directa .d-main { position: relative; z-index: 1; margin-top: -26px; border-radius: 24px 24px 0 0; background: #fbfcfb; padding-top: 18px; }
+.directa .d-steps { display: flex; gap: 6px; list-style: none; margin: 0 0 16px; padding: 0; }
+.directa .d-steps li { flex: 1; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: #8a9790;
+  padding-top: 10px; border-top: 3px solid #e3eae6; }
+.directa .d-steps li span { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: 12px;
+  background: #e8eeea; color: #6b7a72; flex: none; }
+.directa .d-steps li[aria-current=step] { color: #0f2a1e; border-top-color: var(--brand); }
+.directa .d-steps li[aria-current=step] span { background: var(--brand); color: #fff; }
+.directa .d-steps li[data-done] { color: var(--brand); border-top-color: color-mix(in srgb, var(--brand) 45%, white); }
+.directa .d-steps li[data-done] span { background: #e3f5ec; color: var(--brand); }
+
+/* Profundidad: las piezas que se tocan se levantan un poco. */
+.directa .d-day, .directa .d-h { box-shadow: 0 1px 0 #e6ece8, 0 6px 14px -10px rgba(15,42,30,.35); transition: transform .12s, box-shadow .12s, border-color .12s; }
+.directa .d-day:not(.d-on):hover, .directa .d-h:not(:disabled):not(.d-on):hover { transform: translateY(-1px);
+  box-shadow: 0 1px 0 #dce5e0, 0 10px 18px -10px rgba(15,42,30,.4); }
+.directa .d-h { display: grid; gap: 1px; place-items: center; min-height: 58px; padding: 6px 2px; }
+.directa .d-h b { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.directa .d-h small { font-size: 11.5px; font-weight: 700; color: var(--brand); }
+.directa .d-h.d-last small { color: #b26a00; }
+.directa .d-h.d-on small { color: #d5f1e2; }
+.directa .d-h:disabled small { color: #a8b4ad; }
+.directa .d-h:disabled b { text-decoration: line-through; }
+.directa .d-h:disabled { text-decoration: none; box-shadow: none; }
+.directa .d-card { box-shadow: 0 1px 0 #e6ece8, 0 18px 40px -28px rgba(15,42,30,.45); }
+
+@media (min-width: 768px) {
+  .directa .d-hero { padding: 22px 24px 84px; }
+  .directa .d-hero-h { font-size: 56px; margin-top: 52px; }
+  .directa .d-hero-p { font-size: 17px; }
+  .directa .d-court { width: 560px; right: -40px; top: 10px; }
+  .directa .d-main { margin-top: -52px; border-radius: 28px 28px 0 0; padding-top: 28px; box-shadow: 0 -20px 50px -40px rgba(4,23,15,.6); }
+  .directa .d-side { margin-top: 0; }
+}
+@media (min-width: 1100px) { .directa .d-hero-h { font-size: 64px; } .directa .d-court { width: 640px; right: 4%; } }
+@media (prefers-reduced-motion: reduce) { .directa .d-day, .directa .d-h { transition: none; } }
+
+/* ─── Entrada del organizador ───────────────────────────────────────────── */
+.panel.p-login { position: relative; overflow: hidden; display: grid; place-items: center; min-height: 100dvh; padding: 24px;
+  background: radial-gradient(90% 70% at 50% 0%, rgba(212,245,60,.10), transparent 60%), #0d1114; }
+.panel .p-login-court { position: absolute; width: 760px; max-width: none; left: 50%; top: 50%; fill: none; stroke: rgba(212,245,60,.18);
+  stroke-width: .8; transform: translate(-50%, -50%) perspective(900px) rotateX(48deg) rotateZ(-18deg); pointer-events: none; }
+.panel .p-login-court .net { stroke: rgba(212,245,60,.3); stroke-width: 1.6; stroke-dasharray: 3 2; }
+.panel .p-login-card { position: relative; width: 100%; max-width: 400px; padding: 28px 24px; border-radius: 20px;
+  background: rgba(22,28,32,.82); border: 1px solid rgba(255,255,255,.08); backdrop-filter: blur(10px);
+  box-shadow: 0 30px 80px -30px rgba(0,0,0,.8); }
+.panel .p-login-h { font-family: var(--font-condensed); font-size: 30px; font-weight: 800; font-style: italic; text-transform: uppercase;
+  letter-spacing: -.01em; line-height: 1; margin: 0 0 8px; color: #f3f6f4; }

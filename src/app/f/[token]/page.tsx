@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { Ball } from "@/components/ball";
+import { ClubHero, Steps } from "@/components/club-hero";
 import { createPublicClient } from "@/lib/supabase/public";
 import { capitalizeFirst, dateTimeIn, money, timeIn } from "@/lib/format";
 import { AutoRefresh } from "@/components/auto-refresh";
@@ -70,13 +70,11 @@ async function Folio({ params }: { params: PageProps<"/f/[token]">["params"] }) 
     <div className="directa min-h-dvh" style={{ "--brand": color } as React.CSSProperties}>
       <AutoRefresh seconds={30} />
       <div className="mx-auto flex min-h-dvh max-w-[460px] flex-col bg-[#fbfcfb] md:max-w-none">
-        <header className="d-hdr">
-          <div className="d-logo"><Ball color={color} line="#fff" /><b>{b.club_name}</b></div>
-          {b.city && <span className="d-loc">{b.city}</span>}
-        </header>
+        <ClubHero name={b.club_name} city={b.city} />
 
         <main className="d-main even flex-1 px-[18px] pb-28 md:pb-14">
           <div className="min-w-0">
+          <Steps current={3} />
           <h1 className="d-h2">{HEADLINE[b.status] ?? "Tu reserva"}</h1>
           <span className={`d-pill ${b.status === "confirmed" ? "ok" : ""}`}>{PAYMENT[b.payment_status] ?? b.payment_status}</span>
 
