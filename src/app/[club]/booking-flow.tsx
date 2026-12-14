@@ -12,19 +12,9 @@ type Club = {
   city: string | null;
   venueId: string;
   durations: number[];
-  depositMode: "fixed" | "percent" | "none";
-  depositFixedCents: number | null;
-  depositPercent: number | null;
   cancellationPolicy: string | null;
 };
 type Day = { date: string; weekday: string; day: number; month: string; long: string };
-
-function depositFor(club: Club, priceCents: number) {
-  if (club.depositMode === "fixed") return Math.min(club.depositFixedCents ?? 0, priceCents);
-  if (club.depositMode === "percent")
-    return Math.min(priceCents, Math.ceil((priceCents * (club.depositPercent ?? 0)) / 100 / 100) * 100);
-  return 0;
-}
 
 function endTime(startsAt: string, minutes: number, tz: string) {
   return timeIn(new Date(new Date(startsAt).getTime() + minutes * 60_000).toISOString(), tz);
@@ -152,7 +142,8 @@ export function BookingFlow({ club, days }: { club: Club; days: Day[] }) {
 
   const selectedDay = days.find((d) => d.date === day) ?? days[0];
   const price = hold?.priceCents ?? picked?.priceCents ?? null;
-  const deposit = price != null ? depositFor(club, price) : 0;
+  // El anticipo lo calcula la base de datos (una sola fuente con el folio).
+  const deposit = picked?.depositCents ?? 0;
   const cityShort = club.city?.split(",")[0] ?? null;
 
   return (

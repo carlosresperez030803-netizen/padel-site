@@ -23,16 +23,42 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "bookings": {
+            "booking_events": {
                   Row: {
-                    "channel": Database["public"]['Enums']["booking_channel"],"club_id": string,"court_id": string,"created_at": string,"created_by": string | null,"deposit_cents": number | null,"deposit_due_at": string | null,"ends_at": string,"folio": string | null,"hold_expires_at": string | null,"hold_retry_used": boolean,"hold_token_hash": string | null,"id": string,"occupied": unknown,"payment_status": Database["public"]['Enums']["payment_status"],"player_name": string | null,"player_phone": string | null,"price_cents": number,"public_token_hash": string | null,"release_reason": string | null,"starts_at": string,"status": Database["public"]['Enums']["booking_status"],"updated_at": string,"venue_id": string
+                    "booking_id": string,"club_id": string,"created_at": string,"created_by": string | null,"from_status": Database["public"]['Enums']["booking_status"] | null,"id": string,"kind": string,"reason": string | null,"to_status": Database["public"]['Enums']["booking_status"] | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "channel": Database["public"]['Enums']["booking_channel"],"club_id": string,"court_id": string,"created_at"?: string,"created_by"?: string | null,"deposit_cents"?: number | null,"deposit_due_at"?: string | null,"ends_at": string,"folio"?: string | null,"hold_expires_at"?: string | null,"hold_retry_used"?: boolean,"hold_token_hash"?: string | null,"id"?: string,"occupied": unknown,"payment_status"?: Database["public"]['Enums']["payment_status"],"player_name"?: string | null,"player_phone"?: string | null,"price_cents": number,"public_token_hash"?: string | null,"release_reason"?: string | null,"starts_at": string,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string,"venue_id": string
+                    "booking_id": string,"club_id": string,"created_at"?: string,"created_by"?: string | null,"from_status"?: Database["public"]['Enums']["booking_status"] | null,"id"?: string,"kind": string,"reason"?: string | null,"to_status"?: Database["public"]['Enums']["booking_status"] | null
                   }
                   Update: {
-                    "channel"?: Database["public"]['Enums']["booking_channel"],"club_id"?: string,"court_id"?: string,"created_at"?: string,"created_by"?: string | null,"deposit_cents"?: number | null,"deposit_due_at"?: string | null,"ends_at"?: string,"folio"?: string | null,"hold_expires_at"?: string | null,"hold_retry_used"?: boolean,"hold_token_hash"?: string | null,"id"?: string,"occupied"?: unknown,"payment_status"?: Database["public"]['Enums']["payment_status"],"player_name"?: string | null,"player_phone"?: string | null,"price_cents"?: number,"public_token_hash"?: string | null,"release_reason"?: string | null,"starts_at"?: string,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string,"venue_id"?: string
+                    "booking_id"?: string,"club_id"?: string,"created_at"?: string,"created_by"?: string | null,"from_status"?: Database["public"]['Enums']["booking_status"] | null,"id"?: string,"kind"?: string,"reason"?: string | null,"to_status"?: Database["public"]['Enums']["booking_status"] | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "booking_events_booking_id_fkey"
+      columns: ["booking_id"]
+isOneToOne: false
+      referencedRelation: "bookings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "booking_events_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"bookings": {
+                  Row: {
+                    "channel": Database["public"]['Enums']["booking_channel"],"club_id": string,"court_id": string,"created_at": string,"created_by": string | null,"deposit_cents": number | null,"deposit_due_at": string | null,"ends_at": string,"folio": string | null,"hold_expires_at": string | null,"hold_retry_used": boolean,"hold_token_hash": string | null,"id": string,"occupied": unknown,"payment_status": Database["public"]['Enums']["payment_status"],"player_name": string | null,"player_phone": string | null,"price_cents": number,"public_token_hash": string | null,"release_reason": string | null,"starts_at": string,"status": Database["public"]['Enums']["booking_status"],"status_reason": string | null,"updated_at": string,"venue_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "channel": Database["public"]['Enums']["booking_channel"],"club_id": string,"court_id": string,"created_at"?: string,"created_by"?: string | null,"deposit_cents"?: number | null,"deposit_due_at"?: string | null,"ends_at": string,"folio"?: string | null,"hold_expires_at"?: string | null,"hold_retry_used"?: boolean,"hold_token_hash"?: string | null,"id"?: string,"occupied": unknown,"payment_status"?: Database["public"]['Enums']["payment_status"],"player_name"?: string | null,"player_phone"?: string | null,"price_cents": number,"public_token_hash"?: string | null,"release_reason"?: string | null,"starts_at": string,"status"?: Database["public"]['Enums']["booking_status"],"status_reason"?: string | null,"updated_at"?: string,"venue_id": string
+                  }
+                  Update: {
+                    "channel"?: Database["public"]['Enums']["booking_channel"],"club_id"?: string,"court_id"?: string,"created_at"?: string,"created_by"?: string | null,"deposit_cents"?: number | null,"deposit_due_at"?: string | null,"ends_at"?: string,"folio"?: string | null,"hold_expires_at"?: string | null,"hold_retry_used"?: boolean,"hold_token_hash"?: string | null,"id"?: string,"occupied"?: unknown,"payment_status"?: Database["public"]['Enums']["payment_status"],"player_name"?: string | null,"player_phone"?: string | null,"price_cents"?: number,"public_token_hash"?: string | null,"release_reason"?: string | null,"starts_at"?: string,"status"?: Database["public"]['Enums']["booking_status"],"status_reason"?: string | null,"updated_at"?: string,"venue_id"?: string
                   }
                   Relationships: [
                     {
@@ -263,8 +289,14 @@ isOneToOne: false
           Functions: {
             "available_slots":
 { Args: { "p_date": string,"p_duration_minutes": number,"p_venue_id": string }; Returns: {
-              "free_courts": number,"price_cents": number,"starts_at": string
+              "deposit_cents": number,"free_courts": number,"price_cents": number,"starts_at": string
             }[]
+                           },
+"block_court":
+{ Args: { "p_court_id": string,"p_displace"?: boolean,"p_ends_at": string,"p_reason": string,"p_starts_at": string }; Returns: string
+                           },
+"cancel_booking":
+{ Args: { "p_booking_id": string,"p_reason": string }; Returns: undefined
                            },
 "close_cash_day":
 { Args: { "p_club_id": string,"p_date": string,"p_declared": Json,"p_note"?: string,"p_notes"?: Json }; Returns: string
@@ -289,11 +321,17 @@ isOneToOne: false
               "allowed_durations_minutes": (number)[],"cancellation_policy": string,"city": string,"club_id": string,"deposit_fixed_cents": number,"deposit_mode": Database["public"]['Enums']["deposit_mode"],"deposit_percent": number,"hold_minutes_web": number,"logo_url": string,"name": string,"plan": Database["public"]['Enums']["plan_tier"],"primary_color": string,"timezone": string,"venue_id": string,"venue_name": string,"whatsapp_phone": string
             }[]
                            },
+"mark_contacted":
+{ Args: { "p_booking_id": string }; Returns: undefined
+                           },
 "record_payment":
 { Args: { "p_amount_cents": number,"p_booking_id": string,"p_idempotency_key": string,"p_method": Database["public"]['Enums']["payment_method"] }; Returns: string
                            },
 "release_hold":
 { Args: { "p_hold_id": string,"p_hold_token"?: string }; Returns: undefined
+                           },
+"restore_booking":
+{ Args: { "p_booking_id": string }; Returns: Database["public"]['Enums']["booking_status"]
                            },
 "retry_hold":
 { Args: { "p_hold_id": string,"p_hold_token": string }; Returns: string
@@ -305,10 +343,16 @@ isOneToOne: false
 { Args: { "p_hold_id": string,"p_hold_token": string,"p_player_name": string,"p_player_phone": string }; Returns: {
               "folio": string,"public_token": string
             }[]
+                           },
+"sweep_club":
+{ Args: { "p_club_id": string }; Returns: undefined
+                           },
+"unblock_court":
+{ Args: { "p_block_id": string }; Returns: undefined
                            }
           }
           Enums: {
-            "booking_channel": "web"|"reception","booking_status": "hold"|"reserved"|"confirmed"|"displaced"|"in_review"|"expired"|"cancelled"|"completed"|"no_show"|"released","deposit_mode": "fixed"|"percent"|"none","member_role": "owner"|"reception","payment_kind": "payment"|"undo"|"correction","payment_method": "transfer"|"cash"|"card","payment_status": "not_required"|"pending"|"deposit_received"|"paid"|"to_review"|"refunded_partial"|"refunded"|"credit","plan_tier": "directa"|"club"|"arena"
+            "booking_channel": "web"|"reception","booking_status": "hold"|"reserved"|"confirmed"|"displaced"|"in_review"|"expired"|"cancelled"|"completed"|"no_show"|"blocked"|"released","deposit_mode": "fixed"|"percent"|"none","member_role": "owner"|"reception","payment_kind": "payment"|"undo"|"correction","payment_method": "transfer"|"cash"|"card","payment_status": "not_required"|"pending"|"deposit_received"|"paid"|"to_review"|"refunded_partial"|"refunded"|"credit","plan_tier": "directa"|"club"|"arena"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -428,7 +472,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "booking_channel": ["web", "reception"],"booking_status": ["hold", "reserved", "confirmed", "displaced", "in_review", "expired", "cancelled", "completed", "no_show", "released"],"deposit_mode": ["fixed", "percent", "none"],"member_role": ["owner", "reception"],"payment_kind": ["payment", "undo", "correction"],"payment_method": ["transfer", "cash", "card"],"payment_status": ["not_required", "pending", "deposit_received", "paid", "to_review", "refunded_partial", "refunded", "credit"],"plan_tier": ["directa", "club", "arena"]
+            "booking_channel": ["web", "reception"],"booking_status": ["hold", "reserved", "confirmed", "displaced", "in_review", "expired", "cancelled", "completed", "no_show", "blocked", "released"],"deposit_mode": ["fixed", "percent", "none"],"member_role": ["owner", "reception"],"payment_kind": ["payment", "undo", "correction"],"payment_method": ["transfer", "cash", "card"],"payment_status": ["not_required", "pending", "deposit_received", "paid", "to_review", "refunded_partial", "refunded", "credit"],"plan_tier": ["directa", "club", "arena"]
           }
         }
 } as const

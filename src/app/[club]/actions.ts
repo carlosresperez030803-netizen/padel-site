@@ -7,7 +7,7 @@ import { normalizeMxPhone } from "@/lib/format";
 
 // Pendiente para la auditoría: limitar por IP cuántas retenciones web se crean por minuto.
 
-export type Slot = { startsAt: string; freeCourts: number; priceCents: number | null };
+export type Slot = { startsAt: string; freeCourts: number; priceCents: number | null; depositCents: number | null };
 export type Hold = {
   holdId: string;
   holdToken: string;
@@ -54,7 +54,7 @@ export async function getSlots(input: { venueId: string; date: string; duration:
   if (error) return fail(error.message);
   return {
     ok: true,
-    data: data.map((s) => ({ startsAt: s.starts_at, freeCourts: s.free_courts, priceCents: s.price_cents })),
+    data: data.map((s) => ({ startsAt: s.starts_at, freeCourts: s.free_courts, priceCents: s.price_cents, depositCents: s.deposit_cents })),
   };
 }
 

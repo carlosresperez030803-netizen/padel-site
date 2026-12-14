@@ -35,9 +35,6 @@ async function ClubBooking({ params }: { params: PageProps<"/[club]">["params"] 
         city: club.city,
         venueId: club.venue_id,
         durations: club.allowed_durations_minutes,
-        depositMode: club.deposit_mode,
-        depositFixedCents: club.deposit_fixed_cents,
-        depositPercent: club.deposit_percent,
         cancellationPolicy: club.cancellation_policy,
       }}
       days={nextDays(club.timezone, 7)}
