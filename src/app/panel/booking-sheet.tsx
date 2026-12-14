@@ -1,0 +1,160 @@
+"use client";
+
+import { useRef, useState, useTransition } from "react";
+import { money, timeIn } from "@/lib/format";
+import { markPayment, reversePayment } from "./actions";
+
+export type Payment = {
+  id: string;
+  kind: "payment" | "undo" | "correction";
+  method: "transfer" | "cash" | "card";
+  amount_cents: number;
+  reverses_payment_id: string | null;
+  reason: string | null;
+  created_at: string;
+  created_by: string;
+};
+
+type Booking = {
+  id: string;
+  folio: string | null;
+  status: string;
+  starts_at: string;
+  ends_at: string;
+  player_name: string | null;
+  player_phone: string | null;
+  price_cents: number;
+  deposit_cents: number | null;
+  deposit_due_at: string | null;
+  channel: "web" | "reception";
+  payments: Payment[];
+};
+
+const METHOD: Record<Payment["method"], string> = { transfer: "Transferencia", cash: "Efectivo", card: "Terminal" };
+const STATUS: Record<string, [string, string]> = {
+  reserved: ["Esperando anticipo", "a"],
+  confirmed: ["Confirmada", "l"],
+  in_review: ["En revisión", "r"],
+  displaced: ["Desplazada", ""],
+  expired: ["Vencida", ""],
+  cancelled: ["Cancelada", ""],
+  completed: ["Finalizada", ""],
+  no_show: ["Inasistencia", ""],
+};
+
+export function BookingSheet({ booking: b, timeZone, now, currentUserId, undoSeconds, onClose }: {
+  booking: Booking;
+  timeZone: string;
+  now: number;
+  currentUserId: string;
+  undoSeconds: number;
+  onClose: () => void;
+}) {
+  const paid = b.payments.reduce((s, p) => s + p.amount_cents, 0);
+  const reversed = new Set(b.payments.map((p) => p.reverses_payment_id).filter(Boolean));
+  const depositMissing = Math.max(0, (b.deposit_cents ?? 0) - paid);
+  const balance = b.price_cents - paid;
+  const suggested = depositMissing > 0 ? depositMissing : balance;
+
+  // Vacío = usar el importe sugerido (anticipo faltante o saldo).
+  const [amount, setAmount] = useState("");
+  const [method, setMethod] = useState<Payment["method"]>("transfer");
+  // Una clave por intención de cobro: el doble toque no duplica el ingreso (P59).
+  const key = useRef<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  const payable = ["reserved", "confirmed", "in_review", "expired", "completed", "no_show"].includes(b.status) && balance > 0;
+  const amountCents = amount.trim() === "" ? suggested : Math.round(Number(amount.replace(",", ".")) * 100);
+  const [label, tone] = STATUS[b.status] ?? [b.status, ""];
+
+  function mark() {
+    setError(null);
+    start(async () => {
+      key.current ??= crypto.randomUUID();
+      const r = await markPayment({ bookingId: b.id, amountCents, method, key: key.current });
+      if (r.ok) {
+        key.current = null;
+        setAmount("");
+      } else setError(r.error);
+    });
+  }
+
+  function reverse(p: Payment, canUndo: boolean) {
+    let reason: string | undefined;
+    if (!canUndo) {
+      reason = window.prompt("Motivo de la corrección (queda en el historial):")?.trim();
+      if (!reason) return;
+    }
+    setError(null);
+    start(async () => {
+      const r = await reversePayment({ paymentId: p.id, reason });
+      if (!r.ok) setError(r.error);
+    });
+  }
+
+  return (
+    <section className="p-sheet shadow-[0_-20px_40px_-20px_rgba(0,0,0,.8)]" aria-label="Reserva seleccionada">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-lg font-bold">{b.player_name}</p>
+          <p className="p-muted text-sm">
+            {timeIn(b.starts_at, timeZone)}–{timeIn(b.ends_at, timeZone)} · Folio <span className="font-mono">{b.folio}</span> · {b.channel === "web" ? "web" : "recepción"}
+          </p>
+          {b.player_phone && <a href={`tel:${b.player_phone}`} className="text-sm text-[#d4f53c] underline">{b.player_phone}</a>}
+        </div>
+        <div className="flex items-center gap-2">
+          <span className={`p-tag whitespace-nowrap ${tone}`}>{label}</span>
+          <button type="button" onClick={onClose} className="mp" aria-label="Cerrar">✕</button>
+        </div>
+      </div>
+
+      <ul className="p-rows mt-2">
+        <li><span>Total</span><b>{money(b.price_cents)}</b></li>
+        <li><span>Pagado</span><b>{money(paid)}</b></li>
+        <li><span>Saldo</span><b>{money(balance)}</b></li>
+        {b.status === "reserved" && depositMissing > 0 && b.deposit_due_at && (
+          <li><span>Anticipo pendiente</span><b>{money(depositMissing)} antes de {timeIn(b.deposit_due_at, timeZone)}</b></li>
+        )}
+      </ul>
+
+      {b.payments.length > 0 && (
+        <ul className="mt-2 grid gap-1 border-t border-[#222a2f] pt-2 text-sm">
+          {b.payments.map((p) => {
+            const isPayment = p.kind === "payment";
+            const canUndo = now > 0 && p.created_by === currentUserId && now - new Date(p.created_at).getTime() < undoSeconds * 1000;
+            return (
+              <li key={p.id} className={`flex items-center justify-between gap-2 ${isPayment && reversed.has(p.id) ? "line-through opacity-50" : ""}`}>
+                <span>
+                  {isPayment ? "Pago" : p.kind === "undo" ? "Deshecho" : `Corrección: ${p.reason}`} · {METHOD[p.method]} · {money(Math.abs(p.amount_cents))}
+                </span>
+                {isPayment && !reversed.has(p.id) && (
+                  <button type="button" disabled={pending} onClick={() => reverse(p, canUndo)} className="mp disabled:opacity-40">
+                    {canUndo ? "Deshacer" : "Corregir"}
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {payable && (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <label className="sr-only" htmlFor={`amt-${b.id}`}>Importe</label>
+          <input id={`amt-${b.id}`} inputMode="decimal" value={amount} placeholder={String(suggested / 100)}
+            onChange={(e) => setAmount(e.target.value)} className="p-in w-24" />
+          <label className="sr-only" htmlFor={`met-${b.id}`}>Forma de pago</label>
+          <select id={`met-${b.id}`} value={method} onChange={(e) => setMethod(e.target.value as Payment["method"])} className="p-in">
+            {Object.entries(METHOD).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </select>
+          <button type="button" disabled={pending || !(amountCents > 0)} onClick={mark} className="p-cta flex-1">
+            {pending ? "Registrando…" : `Marcar ${amountCents > 0 ? money(amountCents) : ""} · ${METHOD[method]}`}
+          </button>
+        </div>
+      )}
+      {b.status === "in_review" && <p className="mt-2 text-sm text-[#ff8a7a]">Se corrigió el anticipo fuera de plazo. Contacta al jugador y decide (P73).</p>}
+      {error && <p role="alert" className="mt-2 rounded-lg bg-[#4a2b1d] p-2 text-sm text-[#ffc6a8]">{error}</p>}
+    </section>
+  );
+}

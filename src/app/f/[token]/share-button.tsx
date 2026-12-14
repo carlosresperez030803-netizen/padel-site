@@ -8,7 +8,7 @@ export function ShareButton({ text }: { text: string }) {
   }
   return (
     <button type="button" onClick={share}
-      className="mt-4 min-h-12 w-full rounded-xl border border-[var(--brand)] bg-white font-extrabold text-[var(--brand)]">
+      className="d-wa">
       Compartir por WhatsApp
     </button>
   );

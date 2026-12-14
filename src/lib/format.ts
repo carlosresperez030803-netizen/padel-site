@@ -31,11 +31,19 @@ export function dateTimeIn(iso: string, timeZone: string): string {
 export function nextDays(timeZone: string, n: number, from = new Date()) {
   const fmt = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
   const wk = new Intl.DateTimeFormat("es-MX", { timeZone, weekday: "short" });
-  const days: { date: string; weekday: string; day: number }[] = [];
+  const mo = new Intl.DateTimeFormat("es-MX", { timeZone, month: "long", year: "numeric" });
+  const lg = new Intl.DateTimeFormat("es-MX", { timeZone, weekday: "long", day: "numeric", month: "short" });
+  const days: { date: string; weekday: string; day: number; month: string; long: string }[] = [];
   for (let i = 0; i < n; i++) {
     const d = new Date(from.getTime() + i * 86_400_000);
     const date = fmt.format(d);
-    days.push({ date, weekday: wk.format(d).replace(".", ""), day: Number(date.slice(8)) });
+    days.push({
+      date,
+      weekday: wk.format(d).replace(".", ""),
+      day: Number(date.slice(8)),
+      month: mo.format(d).replace(" de ", " "), // «diciembre 2026»
+      long: capitalizeFirst(lg.format(d).replace(",", "")) + ".", // «Lunes 14 de dic.»
+    });
   }
   return days;
 }
@@ -67,4 +75,8 @@ export function zonedDayRange(date: string, timeZone: string) {
 
 export function todayIn(timeZone: string, now = new Date()) {
   return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}
+
+export function capitalizeFirst(s: string) {
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }

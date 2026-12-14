@@ -91,14 +91,14 @@ isOneToOne: true
                   ]
                 },"clubs": {
                   Row: {
-                    "created_at": string,"id": string,"is_active": boolean,"logo_url": string | null,"name": string,"plan": Database["public"]['Enums']["plan_tier"],"primary_color": string | null,"slug": string,"timezone": string,"whatsapp_phone": string | null
+                    "city": string | null,"created_at": string,"id": string,"is_active": boolean,"logo_url": string | null,"name": string,"plan": Database["public"]['Enums']["plan_tier"],"primary_color": string | null,"slug": string,"timezone": string,"whatsapp_phone": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"logo_url"?: string | null,"name": string,"plan"?: Database["public"]['Enums']["plan_tier"],"primary_color"?: string | null,"slug": string,"timezone"?: string,"whatsapp_phone"?: string | null
+                    "city"?: string | null,"created_at"?: string,"id"?: string,"is_active"?: boolean,"logo_url"?: string | null,"name": string,"plan"?: Database["public"]['Enums']["plan_tier"],"primary_color"?: string | null,"slug": string,"timezone"?: string,"whatsapp_phone"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"logo_url"?: string | null,"name"?: string,"plan"?: Database["public"]['Enums']["plan_tier"],"primary_color"?: string | null,"slug"?: string,"timezone"?: string,"whatsapp_phone"?: string | null
+                    "city"?: string | null,"created_at"?: string,"id"?: string,"is_active"?: boolean,"logo_url"?: string | null,"name"?: string,"plan"?: Database["public"]['Enums']["plan_tier"],"primary_color"?: string | null,"slug"?: string,"timezone"?: string,"whatsapp_phone"?: string | null
                   }
                   Relationships: [
                     
@@ -233,12 +233,12 @@ isOneToOne: false
                            },
 "get_folio":
 { Args: { "p_public_token": string }; Returns: {
-              "cancellation_policy": string,"club_name": string,"club_slug": string,"court_label": string,"deposit_cents": number,"deposit_due_at": string,"ends_at": string,"folio": string,"paid_cents": number,"payment_status": Database["public"]['Enums']["payment_status"],"player_first_name": string,"price_cents": number,"primary_color": string,"starts_at": string,"status": Database["public"]['Enums']["booking_status"],"timezone": string,"transfer_instructions": string,"venue_name": string,"whatsapp_phone": string
+              "cancellation_policy": string,"city": string,"club_name": string,"club_slug": string,"court_label": string,"deposit_cents": number,"deposit_due_at": string,"ends_at": string,"folio": string,"paid_cents": number,"payment_status": Database["public"]['Enums']["payment_status"],"player_first_name": string,"price_cents": number,"primary_color": string,"starts_at": string,"status": Database["public"]['Enums']["booking_status"],"timezone": string,"transfer_instructions": string,"venue_name": string,"whatsapp_phone": string
             }[]
                            },
 "get_public_club":
 { Args: { "p_slug": string }; Returns: {
-              "allowed_durations_minutes": (number)[],"cancellation_policy": string,"club_id": string,"deposit_fixed_cents": number,"deposit_mode": Database["public"]['Enums']["deposit_mode"],"deposit_percent": number,"hold_minutes_web": number,"logo_url": string,"name": string,"plan": Database["public"]['Enums']["plan_tier"],"primary_color": string,"timezone": string,"venue_id": string,"venue_name": string,"whatsapp_phone": string
+              "allowed_durations_minutes": (number)[],"cancellation_policy": string,"city": string,"club_id": string,"deposit_fixed_cents": number,"deposit_mode": Database["public"]['Enums']["deposit_mode"],"deposit_percent": number,"hold_minutes_web": number,"logo_url": string,"name": string,"plan": Database["public"]['Enums']["plan_tier"],"primary_color": string,"timezone": string,"venue_id": string,"venue_name": string,"whatsapp_phone": string
             }[]
                            },
 "record_payment":

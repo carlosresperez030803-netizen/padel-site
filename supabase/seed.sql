@@ -1,16 +1,19 @@
 -- Datos ficticios de demostración (P08). Dos clubes en el mismo sistema (D-18).
 
-insert into public.clubs (id, slug, name, plan, whatsapp_phone, primary_color) values
-  ('00000000-0000-4000-a000-000000000001', 'ceiba-padel', 'Ceiba Pádel', 'directa', '+529990000001', '#0F5132'),
-  ('00000000-0000-4000-a000-000000000002', 'club-demo-norte', 'Club Demo Norte', 'directa', '+529990000002', '#1D4ED8');
+insert into public.clubs (id, slug, name, plan, city, whatsapp_phone, primary_color) values
+  ('00000000-0000-4000-a000-000000000001', 'ceiba-padel', 'Ceiba Pádel', 'directa', 'Mérida, Yuc.', '+529990000001', '#0D6B48'),
+  ('00000000-0000-4000-a000-000000000002', 'club-demo-norte', 'Club Demo Norte', 'directa', 'Mérida, Yuc.', '+529990000002', '#1D4ED8');
 
 insert into public.club_settings (club_id, deposit_mode, deposit_fixed_cents, deposit_percent, transfer_instructions) values
-  ('00000000-0000-4000-a000-000000000001', 'fixed', 15000, null, 'Transferencia ficticia. Usa tu folio como concepto.'),
+  ('00000000-0000-4000-a000-000000000001', 'fixed', 15000, null, 'Transfiere a la CLABE 0123 4567 8901 2345 67 (ficticia) o paga en mostrador.'),
   ('00000000-0000-4000-a000-000000000002', 'percent', null, 30, 'Transferencia ficticia. Usa tu folio como concepto.');
 
 insert into public.venues (id, club_id, name) values
   ('00000000-0000-4000-b000-000000000001', '00000000-0000-4000-a000-000000000001', 'Ceiba Pádel · Mérida'),
   ('00000000-0000-4000-b000-000000000002', '00000000-0000-4000-a000-000000000002', 'Demo Norte');
+
+update public.club_settings set slot_granularity_minutes = 60, allowed_durations_minutes = '{60,90}'
+ where club_id = '00000000-0000-4000-a000-000000000001';
 
 -- Ceiba: 4 canchas (01–04). Demo Norte: 2.
 insert into public.courts (club_id, venue_id, label, is_covered, assign_order) values

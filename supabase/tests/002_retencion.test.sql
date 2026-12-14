@@ -4,6 +4,10 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(20);
 
+-- Estas pruebas usan inicios cada 30 minutos (P10), aunque la demo de Ceiba use 60.
+update public.club_settings set slot_granularity_minutes = 30, allowed_durations_minutes = '{60,90,120}'
+ where club_id = '00000000-0000-4000-a000-000000000001';
+
 create temp table h (n int primary key, hold_id uuid, hold_token uuid, court_label text, expires_at timestamptz, price_cents bigint);
 grant all on h to anon, authenticated;
 
