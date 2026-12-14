@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { io } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
 import { nextDays } from "@/lib/format";
 import { BookingFlow } from "./booking-flow";
@@ -22,6 +23,7 @@ async function ClubBooking({ params }: { params: PageProps<"/[club]">["params"] 
   const { data } = await createPublicClient().rpc("get_public_club", { p_slug: slug });
   const club = data?.[0];
   if (!club) notFound();
+  await io(); // Los días disponibles dependen de la fecha actual.
 
   // Directa con una sede. Varias sedes llegan con Club y Arena.
   return (

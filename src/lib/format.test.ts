@@ -20,3 +20,13 @@ describe("format", () => {
     expect(normalizeMxPhone("12345")).toBeNull();
   });
 });
+
+import { zonedDayRange } from "./format";
+describe("zonedDayRange", () => {
+  it("convierte el día de Mérida (UTC−6) a UTC", () => {
+    expect(zonedDayRange("2026-12-14", "America/Merida")).toEqual({
+      start: "2026-12-14T06:00:00.000Z",
+      end: "2026-12-15T06:00:00.000Z",
+    });
+  });
+});

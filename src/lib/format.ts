@@ -47,3 +47,24 @@ export function normalizeMxPhone(raw: string): string | null {
   if (digits.length === 12 && digits.startsWith("52")) return `+${digits}`;
   return null;
 }
+
+/** Inicio y fin (UTC, ISO) de un día local del club. */
+export function zonedDayRange(date: string, timeZone: string) {
+  const offsetAt = (d: Date) => {
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "longOffset" }).formatToParts(d);
+    const tz = parts.find((p) => p.type === "timeZoneName")?.value ?? "GMT";
+    const m = tz.match(/GMT([+-])(\d{2}):?(\d{2})?/);
+    if (!m) return 0;
+    const sign = m[1] === "-" ? -1 : 1;
+    return sign * (Number(m[2]) * 60 + Number(m[3] ?? 0));
+  };
+  const noonUtc = new Date(`${date}T12:00:00Z`);
+  const offset = offsetAt(noonUtc); // minutos respecto a UTC
+  const start = new Date(new Date(`${date}T00:00:00Z`).getTime() - offset * 60_000);
+  const end = new Date(start.getTime() + 86_400_000);
+  return { start: start.toISOString(), end: end.toISOString() };
+}
+
+export function todayIn(timeZone: string, now = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}

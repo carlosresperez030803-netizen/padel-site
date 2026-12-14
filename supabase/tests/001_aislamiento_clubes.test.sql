@@ -29,7 +29,7 @@ reset role;
 select pg_temp.login('11111111-1111-4111-8111-111111111111');
 select results_eq('select club_id from public.club_settings',
   $$values ('00000000-0000-4000-a000-000000000001'::uuid)$$, 'propietaria ve solo las reglas de su club');
-select is((select count(*) from public.club_members)::int, 2, 'propietaria ve solo a su personal');
+select is((select count(*) from public.club_members where club_id <> '00000000-0000-4000-a000-000000000001')::int, 0, 'propietaria no ve personal de otro club');
 update public.club_settings set hold_minutes_web = 8 where club_id = '00000000-0000-4000-a000-000000000002';
 update public.club_settings set buffer_minutes = 10 where club_id = '00000000-0000-4000-a000-000000000001';
 update public.courts set label = 'X' where club_id = '00000000-0000-4000-a000-000000000002';

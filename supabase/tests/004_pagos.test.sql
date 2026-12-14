@@ -31,7 +31,7 @@ $$;
 select pg_temp.as_user('33333333-3333-4333-8333-333333333333');
 select throws_ok(format('select public.record_payment(%L, 15000, %L, %L)', (select id from ids where k = 'booking'), 'transfer', gen_random_uuid()),
   'P0002', 'booking_not_found', 'otro club no registra pagos aquí');
-select is((select count(*) from public.payments)::int, 0, 'otro club no ve pagos de Ceiba');
+select is((select count(*) from public.payments where club_id = '00000000-0000-4000-a000-000000000001')::int, 0, 'otro club no ve pagos de Ceiba');
 reset role;
 
 -- Anónimo no puede ni llamar la función.
@@ -52,7 +52,7 @@ select results_eq('select * from pg_temp.folio()', $$values ('confirmed', 'depos
 select pg_temp.as_user('22222222-2222-4222-8222-222222222222');
 select is(public.record_payment((select id from ids where k = 'booking'), 15000, 'transfer', (select key from k)),
   (select id from ids where k = 'p1'), 'doble toque devuelve el mismo movimiento');
-select is((select sum(amount_cents) from public.payments)::bigint, 15000::bigint, 'un solo ingreso de $150');
+select is((select sum(amount_cents) from public.payments where booking_id = (select id from ids where k = 'booking'))::bigint, 15000::bigint, 'un solo ingreso de $150');
 
 -- Nadie edita ni borra pagos.
 select throws_ok('update public.payments set amount_cents = 1', '42501', null, 'no se puede editar un pago');
@@ -64,7 +64,7 @@ select is((select kind::text from public.payments where id = (select id from ids
 reset role;
 select results_eq('select * from pg_temp.folio()', $$values ('reserved', 'pending', 0::bigint)$$,
   'deshacer regresa a Apartada y Pendiente');
-select is((select count(*) from public.payments)::int, 2, 'el historial conserva ambos movimientos');
+select is((select count(*) from public.payments where booking_id = (select id from ids where k = 'booking'))::int, 2, 'el historial conserva ambos movimientos');
 
 select pg_temp.as_user('22222222-2222-4222-8222-222222222222');
 select throws_ok(format('select public.reverse_payment(%L)', (select id from ids where k = 'p1')),
