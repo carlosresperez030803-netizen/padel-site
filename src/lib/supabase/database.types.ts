@@ -1,0 +1,348 @@
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type Database = {
+  
+  "graphql_public": {
+          Tables: {
+            [_ in never]: never
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "graphql":
+{ Args: { "extensions"?: Json,"operationName"?: string,"query"?: string,"variables"?: Json }; Returns: Json
+                           }
+          }
+          Enums: {
+            [_ in never]: never
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        },"public": {
+          Tables: {
+            "bookings": {
+                  Row: {
+                    "channel": Database["public"]['Enums']["booking_channel"],"club_id": string,"court_id": string,"created_at": string,"created_by": string | null,"deposit_cents": number | null,"deposit_due_at": string | null,"ends_at": string,"folio": string | null,"hold_expires_at": string | null,"hold_retry_used": boolean,"hold_token_hash": string | null,"id": string,"occupied": unknown,"payment_status": Database["public"]['Enums']["payment_status"],"player_name": string | null,"player_phone": string | null,"price_cents": number,"public_token_hash": string | null,"release_reason": string | null,"starts_at": string,"status": Database["public"]['Enums']["booking_status"],"updated_at": string,"venue_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "channel": Database["public"]['Enums']["booking_channel"],"club_id": string,"court_id": string,"created_at"?: string,"created_by"?: string | null,"deposit_cents"?: number | null,"deposit_due_at"?: string | null,"ends_at": string,"folio"?: string | null,"hold_expires_at"?: string | null,"hold_retry_used"?: boolean,"hold_token_hash"?: string | null,"id"?: string,"occupied": unknown,"payment_status"?: Database["public"]['Enums']["payment_status"],"player_name"?: string | null,"player_phone"?: string | null,"price_cents": number,"public_token_hash"?: string | null,"release_reason"?: string | null,"starts_at": string,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string,"venue_id": string
+                  }
+                  Update: {
+                    "channel"?: Database["public"]['Enums']["booking_channel"],"club_id"?: string,"court_id"?: string,"created_at"?: string,"created_by"?: string | null,"deposit_cents"?: number | null,"deposit_due_at"?: string | null,"ends_at"?: string,"folio"?: string | null,"hold_expires_at"?: string | null,"hold_retry_used"?: boolean,"hold_token_hash"?: string | null,"id"?: string,"occupied"?: unknown,"payment_status"?: Database["public"]['Enums']["payment_status"],"player_name"?: string | null,"player_phone"?: string | null,"price_cents"?: number,"public_token_hash"?: string | null,"release_reason"?: string | null,"starts_at"?: string,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string,"venue_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bookings_club_id_court_id_fkey"
+      columns: ["club_id","court_id"]
+isOneToOne: false
+      referencedRelation: "courts"
+      referencedColumns: ["club_id","id"]
+    },{
+      foreignKeyName: "bookings_club_id_venue_id_fkey"
+      columns: ["club_id","venue_id"]
+isOneToOne: false
+      referencedRelation: "venues"
+      referencedColumns: ["club_id","id"]
+    }
+                  ]
+                },"club_members": {
+                  Row: {
+                    "club_id": string,"created_at": string,"role": Database["public"]['Enums']["member_role"],"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "club_id": string,"created_at"?: string,"role": Database["public"]['Enums']["member_role"],"user_id": string
+                  }
+                  Update: {
+                    "club_id"?: string,"created_at"?: string,"role"?: Database["public"]['Enums']["member_role"],"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "club_members_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"club_settings": {
+                  Row: {
+                    "allowed_durations_minutes": (number)[],"buffer_minutes": number,"cancellation_policy": string | null,"club_id": string,"deposit_deadline_hours": number,"deposit_fixed_cents": number | null,"deposit_mode": Database["public"]['Enums']["deposit_mode"],"deposit_percent": number | null,"hold_minutes_reception": number,"hold_minutes_web": number,"hold_retry_once": boolean,"slot_granularity_minutes": number,"transfer_instructions": string | null,"undo_seconds": number,"updated_at": string,"whatsapp_templates": NonNullable<Json>
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "allowed_durations_minutes"?: (number)[],"buffer_minutes"?: number,"cancellation_policy"?: string | null,"club_id": string,"deposit_deadline_hours"?: number,"deposit_fixed_cents"?: number | null,"deposit_mode"?: Database["public"]['Enums']["deposit_mode"],"deposit_percent"?: number | null,"hold_minutes_reception"?: number,"hold_minutes_web"?: number,"hold_retry_once"?: boolean,"slot_granularity_minutes"?: number,"transfer_instructions"?: string | null,"undo_seconds"?: number,"updated_at"?: string,"whatsapp_templates"?: NonNullable<Json>
+                  }
+                  Update: {
+                    "allowed_durations_minutes"?: (number)[],"buffer_minutes"?: number,"cancellation_policy"?: string | null,"club_id"?: string,"deposit_deadline_hours"?: number,"deposit_fixed_cents"?: number | null,"deposit_mode"?: Database["public"]['Enums']["deposit_mode"],"deposit_percent"?: number | null,"hold_minutes_reception"?: number,"hold_minutes_web"?: number,"hold_retry_once"?: boolean,"slot_granularity_minutes"?: number,"transfer_instructions"?: string | null,"undo_seconds"?: number,"updated_at"?: string,"whatsapp_templates"?: NonNullable<Json>
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "club_settings_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: true
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"clubs": {
+                  Row: {
+                    "created_at": string,"id": string,"is_active": boolean,"logo_url": string | null,"name": string,"plan": Database["public"]['Enums']["plan_tier"],"primary_color": string | null,"slug": string,"timezone": string,"whatsapp_phone": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"logo_url"?: string | null,"name": string,"plan"?: Database["public"]['Enums']["plan_tier"],"primary_color"?: string | null,"slug": string,"timezone"?: string,"whatsapp_phone"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"logo_url"?: string | null,"name"?: string,"plan"?: Database["public"]['Enums']["plan_tier"],"primary_color"?: string | null,"slug"?: string,"timezone"?: string,"whatsapp_phone"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"courts": {
+                  Row: {
+                    "assign_order": number,"club_id": string,"id": string,"is_active": boolean,"is_covered": boolean,"label": string,"venue_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assign_order"?: number,"club_id": string,"id"?: string,"is_active"?: boolean,"is_covered"?: boolean,"label": string,"venue_id": string
+                  }
+                  Update: {
+                    "assign_order"?: number,"club_id"?: string,"id"?: string,"is_active"?: boolean,"is_covered"?: boolean,"label"?: string,"venue_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "courts_club_id_venue_id_fkey"
+      columns: ["club_id","venue_id"]
+isOneToOne: false
+      referencedRelation: "venues"
+      referencedColumns: ["club_id","id"]
+    }
+                  ]
+                },"opening_hours": {
+                  Row: {
+                    "closes_at": string,"club_id": string,"id": string,"opens_at": string,"venue_id": string,"weekday": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "closes_at": string,"club_id": string,"id"?: string,"opens_at": string,"venue_id": string,"weekday": number
+                  }
+                  Update: {
+                    "closes_at"?: string,"club_id"?: string,"id"?: string,"opens_at"?: string,"venue_id"?: string,"weekday"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "opening_hours_club_id_venue_id_fkey"
+      columns: ["club_id","venue_id"]
+isOneToOne: false
+      referencedRelation: "venues"
+      referencedColumns: ["club_id","id"]
+    }
+                  ]
+                },"rates": {
+                  Row: {
+                    "club_id": string,"duration_minutes": number,"ends_at": string,"id": string,"name": string,"price_cents": number,"starts_at": string,"venue_id": string,"weekdays": (number)[]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "club_id": string,"duration_minutes": number,"ends_at": string,"id"?: string,"name": string,"price_cents": number,"starts_at": string,"venue_id": string,"weekdays": (number)[]
+                  }
+                  Update: {
+                    "club_id"?: string,"duration_minutes"?: number,"ends_at"?: string,"id"?: string,"name"?: string,"price_cents"?: number,"starts_at"?: string,"venue_id"?: string,"weekdays"?: (number)[]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "rates_club_id_venue_id_fkey"
+      columns: ["club_id","venue_id"]
+isOneToOne: false
+      referencedRelation: "venues"
+      referencedColumns: ["club_id","id"]
+    }
+                  ]
+                },"venues": {
+                  Row: {
+                    "address": string | null,"club_id": string,"id": string,"is_active": boolean,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address"?: string | null,"club_id": string,"id"?: string,"is_active"?: boolean,"name": string
+                  }
+                  Update: {
+                    "address"?: string | null,"club_id"?: string,"id"?: string,"is_active"?: boolean,"name"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "venues_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "available_slots":
+{ Args: { "p_date": string,"p_duration_minutes": number,"p_venue_id": string }; Returns: {
+              "free_courts": number,"price_cents": number,"starts_at": string
+            }[]
+                           },
+"create_hold":
+{ Args: { "p_channel"?: Database["public"]['Enums']["booking_channel"],"p_court_id"?: string,"p_duration_minutes": number,"p_starts_at": string,"p_venue_id": string }; Returns: {
+              "court_id": string,"court_label": string,"expires_at": string,"hold_id": string,"hold_token": string,"price_cents": number
+            }[]
+                           },
+"get_folio":
+{ Args: { "p_public_token": string }; Returns: {
+              "cancellation_policy": string,"club_name": string,"club_slug": string,"court_label": string,"deposit_cents": number,"deposit_due_at": string,"ends_at": string,"folio": string,"paid_cents": number,"payment_status": Database["public"]['Enums']["payment_status"],"player_first_name": string,"price_cents": number,"primary_color": string,"starts_at": string,"status": Database["public"]['Enums']["booking_status"],"timezone": string,"transfer_instructions": string,"venue_name": string,"whatsapp_phone": string
+            }[]
+                           },
+"get_public_club":
+{ Args: { "p_slug": string }; Returns: {
+              "allowed_durations_minutes": (number)[],"cancellation_policy": string,"club_id": string,"deposit_fixed_cents": number,"deposit_mode": Database["public"]['Enums']["deposit_mode"],"deposit_percent": number,"hold_minutes_web": number,"logo_url": string,"name": string,"plan": Database["public"]['Enums']["plan_tier"],"primary_color": string,"timezone": string,"venue_id": string,"venue_name": string,"whatsapp_phone": string
+            }[]
+                           },
+"release_hold":
+{ Args: { "p_hold_id": string,"p_hold_token"?: string }; Returns: undefined
+                           },
+"retry_hold":
+{ Args: { "p_hold_id": string,"p_hold_token": string }; Returns: string
+                           },
+"submit_hold":
+{ Args: { "p_hold_id": string,"p_hold_token": string,"p_player_name": string,"p_player_phone": string }; Returns: {
+              "folio": string,"public_token": string
+            }[]
+                           }
+          }
+          Enums: {
+            "booking_channel": "web"|"reception","booking_status": "hold"|"reserved"|"confirmed"|"displaced"|"in_review"|"expired"|"cancelled"|"completed"|"no_show"|"released","deposit_mode": "fixed"|"percent"|"none","member_role": "owner"|"reception","payment_status": "not_required"|"pending"|"deposit_received"|"paid"|"to_review"|"refunded_partial"|"refunded"|"credit","plan_tier": "directa"|"club"|"arena"
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        }
+}
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
+
+export const Constants = {
+  "graphql_public": {
+          Enums: {
+            
+          }
+        },"public": {
+          Enums: {
+            "booking_channel": ["web", "reception"],"booking_status": ["hold", "reserved", "confirmed", "displaced", "in_review", "expired", "cancelled", "completed", "no_show", "released"],"deposit_mode": ["fixed", "percent", "none"],"member_role": ["owner", "reception"],"payment_status": ["not_required", "pending", "deposit_received", "paid", "to_review", "refunded_partial", "refunded", "credit"],"plan_tier": ["directa", "club", "arena"]
+          }
+        }
+} as const
