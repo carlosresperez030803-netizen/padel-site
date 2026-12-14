@@ -102,6 +102,10 @@ body {
   box-shadow: 0 0 0 1px rgba(212,245,60,.5), 0 6px 18px -6px rgba(212,245,60,.4); } .panel .blk.nueva em { background: #d4f53c; }
 .panel .blk.retencion { background: rgba(212,245,60,.06); border: 1px dashed #6f7d3a; border-left-width: 1px; }
 .panel .blk.revision { background: linear-gradient(180deg, #4a2320, #361917); border-color: #ff8a7a; } .panel .blk.revision em { background: #ff8a7a; }
+.panel .blk.bloqueo { background: repeating-linear-gradient(45deg, #1d1612 0 8px, #2a1d16 8px 16px); border-color: #ffc6a8; color: #ffc6a8; }
+.panel .blk.bloqueo em { background: #ffc6a8; }
+.panel .blk.desplazada { left: 35%; z-index: 1; background: linear-gradient(180deg, #4a2320, #361917); border-color: #ff8a7a; }
+.panel .blk.desplazada em { background: #ff8a7a; }
 .panel .blk.sel { outline: 2px solid #d4f53c; outline-offset: 1px; }
 /* Ficha de la reserva */
 .panel .p-sheet { background: #141a1e; border: 1px solid #2a343a; border-radius: 16px; padding: 14px; }

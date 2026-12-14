@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { money, timeIn } from "@/lib/format";
 import { METHOD_LABEL as METHOD } from "@/lib/labels";
-import { markPayment, reversePayment } from "./actions";
+import { cancelBooking, markPayment, restoreBooking, reversePayment } from "./actions";
 
 export type Payment = {
   id: string;
@@ -28,6 +28,7 @@ type Booking = {
   deposit_cents: number | null;
   deposit_due_at: string | null;
   channel: "web" | "reception";
+  status_reason: string | null;
   payments: Payment[];
 };
 
@@ -77,6 +78,24 @@ export function BookingSheet({ booking: b, timeZone, now, currentUserId, undoSec
         key.current = null;
         setAmount("");
       } else setError(r.error);
+    });
+  }
+
+  // P77: cancelar con motivo. P78: devolver una desplazada a su estado anterior.
+  function cancel() {
+    const reason = window.prompt("Motivo de la cancelación (queda en el historial):")?.trim();
+    if (!reason) return;
+    setError(null);
+    start(async () => {
+      const r = await cancelBooking({ bookingId: b.id, reason });
+      if (r.ok) onClose(); else setError(r.error);
+    });
+  }
+  function restore() {
+    setError(null);
+    start(async () => {
+      const r = await restoreBooking({ bookingId: b.id });
+      if (!r.ok) setError(r.error);
     });
   }
 
@@ -152,6 +171,15 @@ export function BookingSheet({ booking: b, timeZone, now, currentUserId, undoSec
             {pending ? "Registrando…" : `Marcar ${amountCents > 0 ? money(amountCents) : ""} · ${METHOD[method]}`}
           </button>
         </div>
+      )}
+      {b.status === "displaced" && (
+        <div className="mt-3 rounded-lg border border-[#5a2b25] p-2 text-sm">
+          <p className="text-[#ff8a7a]">Desplazada por cierre{b.status_reason ? `: ${b.status_reason}` : ""}. Avísale desde «Avisos» y decide: confirmarla al reabrir o cancelarla.</p>
+          <button type="button" disabled={pending} onClick={restore} className="mp mt-2">Confirmar de nuevo (cancha reabierta)</button>
+        </div>
+      )}
+      {["reserved", "confirmed", "in_review", "displaced"].includes(b.status) && (
+        <button type="button" disabled={pending} onClick={cancel} className="mt-3 text-sm text-[#ff8a7a] underline">Cancelar reserva</button>
       )}
       {b.status === "in_review" && <p className="mt-2 text-sm text-[#ff8a7a]">Se corrigió el anticipo fuera de plazo. Contacta al jugador y decide (P73).</p>}
       {error && <p role="alert" className="mt-2 rounded-lg bg-[#4a2b1d] p-2 text-sm text-[#ffc6a8]">{error}</p>}

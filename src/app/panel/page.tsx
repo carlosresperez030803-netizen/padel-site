@@ -5,10 +5,13 @@ import { io } from "next/cache";
 import { Ball } from "@/components/ball";
 import { requireStaff } from "@/lib/staff";
 import { createClient } from "@/lib/supabase/server";
-import { capitalizeFirst, money, todayIn, zonedDayRange } from "@/lib/format";
+import { capitalizeFirst, money, todayIn, utcOffsetOn, zonedDayRange } from "@/lib/format";
 import { signOut } from "./login/actions";
 import { AgendaGrid, type AgendaBooking } from "./agenda-grid";
 import { CashClose, type CashLine } from "./cash-close";
+import { BlockForm } from "./block-form";
+import { Notices } from "./notices";
+import { loadNotices } from "./notices-data";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { METHOD_LABEL } from "@/lib/labels";
 
@@ -34,6 +37,8 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
   const { start, end } = zonedDayRange(date, tz);
   const supabase = await createClient();
   const weekday = new Date(`${date}T12:00:00Z`).getUTCDay();
+  // Deja al día retenciones y apartados vencidos antes de mostrar la agenda.
+  await supabase.rpc("sweep_club", { p_club_id: staff.club.id });
 
   // RLS limita todo al club del usuario; el filtro por club_id solo acota la consulta.
   const [{ data: courts }, { data: hours }, { data: bookings }, { data: settings }, { data: cash }, { data: close }] = await Promise.all([
@@ -41,18 +46,19 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
     supabase.from("opening_hours").select("opens_at, closes_at").eq("club_id", staff.club.id).eq("weekday", weekday),
     supabase
       .from("bookings")
-      .select("id, court_id, folio, status, payment_status, starts_at, ends_at, player_name, player_phone, price_cents, deposit_cents, deposit_due_at, hold_expires_at, channel, created_at, payments(id, kind, method, amount_cents, reverses_payment_id, reason, created_at, created_by)")
+      .select("id, court_id, folio, status, payment_status, starts_at, ends_at, player_name, player_phone, price_cents, deposit_cents, deposit_due_at, hold_expires_at, channel, created_at, status_reason, payments(id, kind, method, amount_cents, reverses_payment_id, reason, created_at, created_by)")
       .eq("club_id", staff.club.id)
-      .gte("starts_at", start)
       .lt("starts_at", end)
-      .neq("status", "released")
+      .gt("ends_at", start)
+      .not("status", "in", "(released,expired,cancelled)")
       .order("starts_at"),
-    supabase.from("club_settings").select("undo_seconds").eq("club_id", staff.club.id).single(),
+    supabase.from("club_settings").select("undo_seconds, whatsapp_templates").eq("club_id", staff.club.id).single(),
     supabase.rpc("get_cash_day", { p_club_id: staff.club.id, p_date: date }),
     supabase.from("cash_closes").select("closed_at, note").eq("club_id", staff.club.id).eq("business_date", date).maybeSingle(),
   ]);
 
   const list = (bookings ?? []) as AgendaBooking[];
+  const notices = tab === "agenda" ? await loadNotices(supabase, staff.club, settings?.whatsapp_templates) : [];
   const active = list.filter((b) => ["reserved", "confirmed", "in_review", "displaced", "completed"].includes(b.status));
   const dayTitle = capitalizeFirst(
     new Intl.DateTimeFormat("es-MX", { timeZone: "UTC", weekday: "long", day: "numeric", month: "short" })
@@ -72,7 +78,7 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
   const closes = open.length ? Math.ceil(Math.max(...open.map((h) => (toH(h.closes_at) <= toH(h.opens_at) ? 24 : toH(h.closes_at))))) : 23;
   // Como en la maqueta, la agenda arranca en la tarde (lo más ocupado) salvo que haya reservas antes o se pida el día completo.
   const hourIn = (iso: string) => Number(new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", hourCycle: "h23" }).format(new Date(iso)));
-  const earliest = Math.min(...list.map((b) => hourIn(b.starts_at)), 16);
+  const earliest = Math.min(...list.filter((b) => Date.parse(b.starts_at) >= Date.parse(start)).map((b) => hourIn(b.starts_at)), 16);
   const fullDay = sp.dia === "1";
   const opens = fullDay ? dayOpens : Math.max(dayOpens, Math.min(earliest, closes - 1));
 
@@ -103,16 +109,24 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
         </div>
 
         {tab === "agenda" ? (
+          <>
+          <Notices groups={notices} />
+          <div className="mb-3 flex justify-end">
+            <BlockForm key={date} courts={(courts ?? []).filter((c) => c.is_active)} date={date} utcOffset={utcOffsetOn(date, tz)} />
+          </div>
           <AgendaGrid
             courts={courts ?? []}
             bookings={list}
             timeZone={tz}
+            dayStart={start}
+            dayEnd={end}
             opens={opens}
             closes={closes}
             fullDayHref={opens > dayOpens ? `/panel?d=${date}&dia=1` : null}
             currentUserId={staff.userId}
             undoSeconds={settings?.undo_seconds ?? 30}
           />
+          </>
         ) : (
           <Caja
             clubId={staff.club.id}

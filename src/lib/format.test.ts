@@ -30,3 +30,11 @@ describe("zonedDayRange", () => {
     });
   });
 });
+
+describe("utcOffsetOn", () => {
+  it("da el desfase de Mérida", async () => {
+    const { utcOffsetOn } = await import("./format");
+    expect(utcOffsetOn("2026-12-14", "America/Merida")).toBe("-06:00");
+    expect(utcOffsetOn("2026-12-14", "UTC")).toBe("+00:00");
+  });
+});

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { timeIn } from "@/lib/format";
 import { BookingSheet, type Payment } from "./booking-sheet";
+import { BlockSheet } from "./block-sheet";
 
 export type AgendaBooking = {
   id: string;
@@ -20,15 +21,18 @@ export type AgendaBooking = {
   hold_expires_at: string | null;
   channel: "web" | "reception";
   created_at: string;
+  status_reason: string | null;
   payments: Payment[];
 };
 
 const PX = 52; // alto de una hora, como en la maqueta
 
-export function AgendaGrid({ courts, bookings, timeZone, opens, closes, fullDayHref, currentUserId, undoSeconds }: {
+export function AgendaGrid({ courts, bookings, timeZone, dayStart, dayEnd, opens, closes, fullDayHref, currentUserId, undoSeconds }: {
   courts: { id: string; label: string; is_active: boolean }[];
   bookings: AgendaBooking[];
   timeZone: string;
+  dayStart: string;
+  dayEnd: string;
   opens: number;
   closes: number;
   fullDayHref: string | null;
@@ -71,18 +75,24 @@ export function AgendaGrid({ courts, bookings, timeZone, opens, closes, fullDayH
               {visible
                 .filter((b) => b.court_id === c.id)
                 .map((b) => {
-                  const s = hourOf(b.starts_at);
-                  const e = hourOf(b.ends_at) || 24;
+                  // Un bloqueo puede empezar antes o terminar después del día visible.
+                  const s = Math.max(opens, Date.parse(b.starts_at) < Date.parse(dayStart) ? 0 : hourOf(b.starts_at));
+                  const e = Math.min(closes, Date.parse(b.ends_at) > Date.parse(dayEnd) ? 24 : hourOf(b.ends_at) || 24);
+                  if (e <= s) return null;
                   const mins = Math.round((new Date(b.ends_at).getTime() - new Date(b.starts_at).getTime()) / 60_000);
                   const left = b.hold_expires_at && now > 0 ? Math.max(0, Math.floor((new Date(b.hold_expires_at).getTime() - now) / 1000)) : 0;
                   const isNew = b.channel === "web" && now > 0 && now - new Date(b.created_at).getTime() < 60 * 60_000;
                   const kind =
-                    b.status === "hold" ? "retencion"
+                    b.status === "blocked" ? "bloqueo"
+                      : b.status === "displaced" ? "desplazada"
+                      : b.status === "hold" ? "retencion"
                       : b.status === "in_review" ? "revision"
                       : b.status === "reserved" ? "apartada"
                       : isNew ? "nueva" : "";
                   const tag =
-                    b.status === "hold" ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`
+                    b.status === "blocked" ? "CERRADA"
+                      : b.status === "displaced" ? "DESPLAZADA"
+                      : b.status === "hold" ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`
                       : b.status === "in_review" ? "REVISIÓN"
                       : b.status === "reserved" ? "ANTICIPO"
                       : isNew ? "NUEVA" : null;
@@ -93,10 +103,10 @@ export function AgendaGrid({ courts, bookings, timeZone, opens, closes, fullDayH
                       onClick={() => setSelected(b.status === "hold" ? null : b.id)}
                       className={`blk ${kind} ${selected === b.id ? "sel" : ""}`}
                       style={{ top: (s - opens) * PX, height: Math.max(18, (e - s) * PX - 3) }}
-                      aria-label={b.status === "hold" ? `En retención, ${timeIn(b.starts_at, timeZone)}` : `${b.player_name}, ${timeIn(b.starts_at, timeZone)}`}
+                      aria-label={b.status === "blocked" ? `Cancha cerrada: ${b.status_reason}` : b.status === "hold" ? `En retención, ${timeIn(b.starts_at, timeZone)}` : `${b.player_name}, ${timeIn(b.starts_at, timeZone)}`}
                     >
-                      <b>{b.status === "hold" ? "Retenida" : b.player_name?.split(" ")[0]}</b>
-                      <small>{timeIn(b.starts_at, timeZone)}·{mins}&apos;</small>
+                      <b>{b.status === "hold" ? "Retenida" : b.status === "blocked" ? b.status_reason : b.player_name?.split(" ")[0]}</b>
+                      {b.status !== "blocked" && <small>{timeIn(b.starts_at, timeZone)}·{mins}&apos;</small>}
                       {tag && <em>{tag}</em>}
                     </button>
                   );
@@ -107,7 +117,7 @@ export function AgendaGrid({ courts, bookings, timeZone, opens, closes, fullDayH
       </div>
       {fullDayHref && <a href={fullDayHref} className="mt-2 inline-block text-sm text-[#d4f53c] underline">Ver desde la apertura</a>}
       <p className="p-muted mt-3 text-[13px]">
-        Toca una reserva para registrar pagos. <span className="text-[#e0b84a]">ANTICIPO</span>: esperando anticipo ·{" "}
+        Toca una reserva para cobrar o cancelar, y una cancha cerrada para reabrirla. <span className="text-[#e0b84a]">ANTICIPO</span>: esperando anticipo ·{" "}
         <span className="text-[#d4f53c]">NUEVA</span>: llegó por la web en la última hora · Retenida: alguien está capturando.
       </p>
 
@@ -115,6 +125,9 @@ export function AgendaGrid({ courts, bookings, timeZone, opens, closes, fullDayH
       {current && (
         <div className="fixed inset-x-0 bottom-0 z-20 p-3">
           <div className="mx-auto max-w-3xl">
+            {current.status === "blocked" ? (
+              <BlockSheet key={current.id} block={current} timeZone={timeZone} onClose={() => setSelected(null)} />
+            ) : (
             <BookingSheet
               key={current.id}
               booking={current}
@@ -124,6 +137,7 @@ export function AgendaGrid({ courts, bookings, timeZone, opens, closes, fullDayH
               undoSeconds={undoSeconds}
               onClose={() => setSelected(null)}
             />
+            )}
           </div>
         </div>
       )}

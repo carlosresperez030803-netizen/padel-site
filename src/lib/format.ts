@@ -80,3 +80,10 @@ export function todayIn(timeZone: string, now = new Date()) {
 export function capitalizeFirst(s: string) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
+
+/** Desfase de la zona del club en esa fecha, como «-06:00», para armar horas locales en ISO. */
+export function utcOffsetOn(date: string, timeZone: string) {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "longOffset" }).formatToParts(new Date(`${date}T12:00:00Z`));
+  const m = (parts.find((p) => p.type === "timeZoneName")?.value ?? "GMT").match(/GMT([+-])(\d{2}):?(\d{2})?/);
+  return m ? `${m[1]}${m[2]}:${m[3] ?? "00"}` : "+00:00";
+}

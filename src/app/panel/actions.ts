@@ -20,6 +20,13 @@ const MESSAGES: Record<string, string> = {
   day_already_closed: "El corte de este día ya está cerrado.",
   declared_required: "Escribe lo contado en efectivo y en terminal (puede ser 0).",
   difference_note_required: "Explica cada diferencia antes de cerrar.",
+  court_not_found: "No encontramos esa cancha.",
+  invalid_range: "Revisa las horas del bloqueo.",
+  court_has_bookings: "Hay reservas en ese horario. Para cerrar por lluvia, marca «Desplazar reservas».",
+  block_not_found: "Ese bloqueo ya no existe.",
+  not_displaced: "Esa reserva ya no está desplazada.",
+  court_still_blocked: "La cancha sigue cerrada: reábrela primero.",
+  not_cancellable: "Esta reserva ya no se puede cancelar.",
 };
 const fail = (code?: string): Result => ({ ok: false, error: (code && MESSAGES[code]) || "Algo salió mal. Intenta de nuevo." });
 
@@ -97,4 +104,56 @@ export async function closeCashDay(input: {
   if (error) return fail(error.message) as { ok: false; error: string };
   refresh();
   return { ok: true };
+}
+
+type Simple = { ok: true } | { ok: false; error: string };
+const done = async (p: PromiseLike<{ error: { message: string } | null }>): Promise<Simple> => {
+  const { error } = await p;
+  if (error) return fail(error.message) as Simple;
+  refresh();
+  return { ok: true };
+};
+const uuid = z.string().uuid();
+const reason = z.string().trim().min(3).max(300);
+
+// P14 / P60: bloquear una cancha. Con displace, las reservas pasan a «Desplazada».
+export async function blockCourt(input: { courtId: string; startsAt: string; endsAt: string; reason: string; displace: boolean }): Promise<Simple> {
+  const p = z
+    .object({ courtId: uuid, startsAt: z.string().datetime({ offset: true }), endsAt: z.string().datetime({ offset: true }), reason, displace: z.boolean() })
+    .safeParse(input);
+  if (!p.success) return { ok: false, error: "Revisa la cancha, las horas y el motivo." };
+  const supabase = await createClient();
+  return done(supabase.rpc("block_court", {
+    p_court_id: p.data.courtId, p_starts_at: p.data.startsAt, p_ends_at: p.data.endsAt, p_reason: p.data.reason, p_displace: p.data.displace,
+  }));
+}
+
+// P78: reabrir es manual; las desplazadas se confirman una por una.
+export async function unblockCourt(input: { blockId: string }): Promise<Simple> {
+  const p = z.object({ blockId: uuid }).safeParse(input);
+  if (!p.success) return fail("block_not_found") as Simple;
+  const supabase = await createClient();
+  return done(supabase.rpc("unblock_court", { p_block_id: p.data.blockId }));
+}
+
+export async function restoreBooking(input: { bookingId: string }): Promise<Simple> {
+  const p = z.object({ bookingId: uuid }).safeParse(input);
+  if (!p.success) return fail("booking_not_found") as Simple;
+  const supabase = await createClient();
+  return done(supabase.rpc("restore_booking", { p_booking_id: p.data.bookingId }));
+}
+
+export async function cancelBooking(input: { bookingId: string; reason: string }): Promise<Simple> {
+  const p = z.object({ bookingId: uuid, reason }).safeParse(input);
+  if (!p.success) return fail("reason_required") as Simple;
+  const supabase = await createClient();
+  return done(supabase.rpc("cancel_booking", { p_booking_id: p.data.bookingId, p_reason: p.data.reason }));
+}
+
+// P81: recepción envió el borrador y lo deja anotado.
+export async function markContacted(input: { bookingId: string }): Promise<Simple> {
+  const p = z.object({ bookingId: uuid }).safeParse(input);
+  if (!p.success) return fail("booking_not_found") as Simple;
+  const supabase = await createClient();
+  return done(supabase.rpc("mark_contacted", { p_booking_id: p.data.bookingId }));
 }
