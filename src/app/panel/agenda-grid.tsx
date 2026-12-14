@@ -27,7 +27,8 @@ export type AgendaBooking = {
 
 const PX = 52; // alto de una hora, como en la maqueta
 
-export function AgendaGrid({ courts, bookings, timeZone, dayStart, dayEnd, opens, closes, fullDayHref, currentUserId, undoSeconds }: {
+export function AgendaGrid({ aside, courts, bookings, timeZone, dayStart, dayEnd, opens, closes, fullDayHref, currentUserId, undoSeconds }: {
+  aside: React.ReactNode;
   courts: { id: string; label: string; is_active: boolean }[];
   bookings: AgendaBooking[];
   timeZone: string;
@@ -60,7 +61,8 @@ export function AgendaGrid({ courts, bookings, timeZone, dayStart, dayEnd, opens
   const current = visible.find((b) => b.id === selected) ?? null;
 
   return (
-    <>
+    <div className="p-agenda">
+      <div className="min-w-0">
       <div className="agw" style={{ gridTemplateColumns: `40px repeat(${courts.length}, minmax(0, 1fr))` }}>
         <div className="agh">
           {hours.map((h) => (
@@ -121,9 +123,13 @@ export function AgendaGrid({ courts, bookings, timeZone, dayStart, dayEnd, opens
         <span className="text-[#d4f53c]">NUEVA</span>: llegó por la web en la última hora · Retenida: alguien está capturando.
       </p>
 
-      {current && <div className="h-80" aria-hidden="true" />}
+      {current && <div className="h-80 lg:hidden" aria-hidden="true" />}
+      </div>
+
+      {/* Celular y iPad: avisos arriba y ficha flotante abajo. PC: columna derecha. */}
+      <div className="p-agenda-side">
       {current && (
-        <div className="fixed inset-x-0 bottom-0 z-20 p-3">
+        <div className="p-sheet-wrap">
           <div className="mx-auto max-w-3xl">
             {current.status === "blocked" ? (
               <BlockSheet key={current.id} block={current} timeZone={timeZone} onClose={() => setSelected(null)} />
@@ -141,6 +147,8 @@ export function AgendaGrid({ courts, bookings, timeZone, dayStart, dayEnd, opens
           </div>
         </div>
       )}
-    </>
+      {aside}
+      </div>
+    </div>
   );
 }

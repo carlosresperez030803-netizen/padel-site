@@ -69,13 +69,14 @@ async function Folio({ params }: { params: PageProps<"/f/[token]">["params"] }) 
   return (
     <div className="directa min-h-dvh" style={{ "--brand": color } as React.CSSProperties}>
       <AutoRefresh seconds={30} />
-      <div className="mx-auto flex min-h-dvh max-w-[460px] flex-col bg-[#fbfcfb]">
+      <div className="mx-auto flex min-h-dvh max-w-[460px] flex-col bg-[#fbfcfb] md:max-w-none">
         <header className="d-hdr">
           <div className="d-logo"><Ball color={color} line="#fff" /><b>{b.club_name}</b></div>
           {b.city && <span className="d-loc">{b.city}</span>}
         </header>
 
-        <main className="flex-1 px-[18px] pb-28">
+        <main className="d-main even flex-1 px-[18px] pb-28 md:pb-14">
+          <div className="min-w-0">
           <h1 className="d-h2">{HEADLINE[b.status] ?? "Tu reserva"}</h1>
           <span className={`d-pill ${b.status === "confirmed" ? "ok" : ""}`}>{PAYMENT[b.payment_status] ?? b.payment_status}</span>
 
@@ -91,6 +92,10 @@ async function Folio({ params }: { params: PageProps<"/f/[token]">["params"] }) 
             {b.paid_cents > 0 && <li><span>Pagado</span><b>{money(b.paid_cents)}</b></li>}
             <li><span>Saldo en el club</span><b>{money(balance)}</b></li>
           </ul>
+          </div>
+
+          {/* En iPad y PC, pago y acciones van en la columna derecha. */}
+          <div className="min-w-0 md:pt-[86px]">
 
           {b.status === "reserved" && depositMissing > 0 && (
             <div className="d-card !py-3 text-sm">
@@ -114,9 +119,13 @@ async function Folio({ params }: { params: PageProps<"/f/[token]">["params"] }) 
           )}
           <ShareButton text={`Mi reserva en ${b.club_name}: ${day}, ${timeIn(b.starts_at, tz)}, cancha ${b.court_label}. Folio ${b.folio}.`} />
           <p className="mt-3 text-[13px] opacity-70">Guarda esta página: el enlace es tu comprobante. Se actualiza sola cuando el club registra tu pago.</p>
+          <Link href={`/${b.club_slug}`} className="mt-4 hidden min-h-12 w-full place-items-center rounded-xl bg-[#f0f3f1] font-extrabold text-[#0f2a1e] md:grid">
+            Hacer otra reserva
+          </Link>
+          </div>
         </main>
 
-        <footer className="d-bar fixed inset-x-0 bottom-0">
+        <footer className="d-bar fixed inset-x-0 bottom-0 md:hidden">
           <div className="mx-auto max-w-[460px] px-[18px] pt-3.5 pb-[18px]">
             <Link href={`/${b.club_slug}`} className="grid min-h-12 w-full place-items-center rounded-xl bg-[#f0f3f1] font-extrabold text-[#0f2a1e]">
               Hacer otra reserva

@@ -146,15 +146,50 @@ export function BookingFlow({ club, days }: { club: Club; days: Day[] }) {
   const deposit = picked?.depositCents ?? 0;
   const cityShort = club.city?.split(",")[0] ?? null;
 
+  const summaryRows = hold && picked && (
+    <ul className="d-rows">
+      <li><span>{selectedDay.long}</span><b>{timeIn(picked.startsAt, tz)} a {endTime(picked.startsAt, duration, tz)}</b></li>
+      <li><span>Cancha</span><b>{hold.courtLabel}</b></li>
+      <li><span>Renta {duration} min</span><b>{money(hold.priceCents)}</b></li>
+      <li><span>Total</span><b>{money(hold.priceCents)} MXN</b></li>
+      {deposit > 0 && <li><span>Anticipo</span><b>{money(deposit)}</b></li>}
+      <li><span>Saldo en el club</span><b>{money(hold.priceCents - deposit)}</b></li>
+    </ul>
+  );
+
+  const action =
+    step === "hora" ? (
+      <>
+        <div className="t">
+          <b>{price != null ? money(price) : "—"}</b><small>MXN</small>
+          <div>{deposit > 0 ? `Anticipo ${money(deposit)}` : "\u00a0"}</div>
+        </div>
+        <button type="button" className="d-cta" disabled={!hold || pending} onClick={() => { setError(null); setStep("datos"); }}>
+          Continuar →
+        </button>
+      </>
+    ) : (
+      <>
+        <div className="t">
+          <b>{money(deposit > 0 ? deposit : price ?? 0)}</b><small>hoy</small>
+          <div>{deposit > 0 ? "Anticipo para apartar" : "Sin anticipo"}</div>
+        </div>
+        <button form="datos" type="submit" className="d-cta" disabled={pending || !hold}>
+          {pending ? "Apartando…" : "Apartar cancha"}
+        </button>
+      </>
+    );
+
   return (
     <div className="directa min-h-dvh" style={{ "--brand": club.color } as React.CSSProperties}>
-      <div className="mx-auto flex min-h-dvh max-w-[460px] flex-col bg-[#fbfcfb]">
+      <div className="mx-auto flex min-h-dvh max-w-[460px] flex-col bg-[#fbfcfb] md:max-w-none">
         <header className="d-hdr">
           <div className="d-logo"><Ball color={club.color} line="#fff" /><b>{club.name}</b></div>
           {club.city && <span className="d-loc">{club.city}</span>}
         </header>
 
-        <main className="flex-1 px-[18px] pb-32">
+        <main className="d-main flex-1 px-[18px] pb-32 md:pb-14">
+          <div className="min-w-0">
           {step === "hora" ? (
             <>
               <h1 className="d-h2">Reserva tu cancha</h1>
@@ -162,8 +197,8 @@ export function BookingFlow({ club, days }: { club: Club; days: Day[] }) {
                 <b className="capitalize">{selectedDay.month}</b>
                 <span>{cityShort ? `Hora de ${cityShort}` : "Hora del club"}</span>
               </div>
-              <div className="-mx-[18px] overflow-x-auto px-[18px] [scrollbar-width:none]">
-                <div className="grid auto-cols-[calc((100%-24px)/5)] grid-flow-col gap-1.5">
+              <div className="-mx-[18px] overflow-x-auto px-[18px] [scrollbar-width:none] md:mx-0 md:overflow-visible md:px-0">
+                <div className="grid auto-cols-[calc((100%-24px)/5)] grid-flow-col gap-1.5 md:grid-flow-row md:grid-cols-7 md:gap-2">
                   {days.map((d) => (
                     <button key={d.date} type="button" aria-pressed={day === d.date} onClick={() => changeDay(d.date)}
                       className={`d-day ${day === d.date ? "d-on" : ""}`}>
@@ -187,7 +222,7 @@ export function BookingFlow({ club, days }: { club: Club; days: Day[] }) {
               ) : slots.length === 0 ? (
                 <p className="text-sm text-[#6b7a72]">No hay horarios este día.</p>
               ) : (
-                <div className="grid grid-cols-4 gap-2">
+                <div className="grid grid-cols-4 gap-2 md:grid-cols-5 lg:grid-cols-6">
                   {slots.map((s) => {
                     const on = picked?.startsAt === s.startsAt;
                     const full = !on && (s.freeCourts === 0 || s.priceCents == null);
@@ -217,7 +252,7 @@ export function BookingFlow({ club, days }: { club: Club; days: Day[] }) {
               <button type="button" className="d-back" onClick={() => setStep("hora")}>‹ Cambiar horario</button>
               <h1 className="d-h2 !mt-1">Tus datos</h1>
               {hold && (
-                <p className="mb-3 text-sm">
+                <p className="mb-3 text-sm md:hidden">
                   Te guardamos la cancha <span className="d-timer">{mmss(secondsLeft)}</span>
                 </p>
               )}
@@ -231,16 +266,7 @@ export function BookingFlow({ club, days }: { club: Club; days: Day[] }) {
                 <input required inputMode="tel" autoComplete="tel" placeholder="999 123 4567" value={phone} onChange={(e) => setPhone(e.target.value)} />
               </label>
 
-              {hold && picked && (
-                <ul className="d-rows d-card">
-                  <li><span>{selectedDay.long}</span><b>{timeIn(picked.startsAt, tz)} a {endTime(picked.startsAt, duration, tz)}</b></li>
-                  <li><span>Cancha</span><b>{hold.courtLabel}</b></li>
-                  <li><span>Renta {duration} min</span><b>{money(hold.priceCents)}</b></li>
-                  <li><span>Total</span><b>{money(hold.priceCents)} MXN</b></li>
-                  {deposit > 0 && <li><span>Anticipo</span><b>{money(deposit)}</b></li>}
-                  <li><span>Saldo en el club</span><b>{money(hold.priceCents - deposit)}</b></li>
-                </ul>
-              )}
+              {summaryRows && <div className="d-card md:hidden">{summaryRows}</div>}
 
               <label className="flex gap-3 text-sm">
                 <input type="checkbox" required checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="mt-0.5 h-5 w-5 accent-[var(--brand)]" />
@@ -249,32 +275,26 @@ export function BookingFlow({ club, days }: { club: Club; days: Day[] }) {
               {error && <p role="alert" className="d-alert">{error}</p>}
             </form>
           )}
+          </div>
+
+          <aside className="hidden md:block" aria-label="Tu reserva">
+            <div className="d-card d-side">
+              <p className="d-kicker">Tu reserva</p>
+              {summaryRows ?? (
+                <p className="py-3 text-sm text-[#6b7a72]">
+                  Elige el día, la duración y la hora. Te asignamos la primera cancha libre y te la guardamos mientras completas tus datos.
+                </p>
+              )}
+              {hold && (
+                <p className="mt-1 text-sm">Te la guardamos <span className="d-timer">{mmss(secondsLeft)}</span></p>
+              )}
+              <div className="d-side-cta">{action}</div>
+            </div>
+          </aside>
         </main>
 
-        <footer className="d-bar fixed inset-x-0 bottom-0">
-          <div className="mx-auto flex max-w-[460px] items-center justify-between gap-3 px-[18px] pt-3.5 pb-[18px]">
-            {step === "hora" ? (
-              <>
-                <div className="t">
-                  <b>{price != null ? money(price) : "—"}</b><small>MXN</small>
-                  <div>{deposit > 0 ? `Anticipo ${money(deposit)}` : " "}</div>
-                </div>
-                <button type="button" className="d-cta" disabled={!hold || pending} onClick={() => { setError(null); setStep("datos"); }}>
-                  Continuar →
-                </button>
-              </>
-            ) : (
-              <>
-                <div className="t">
-                  <b>{money(deposit > 0 ? deposit : price ?? 0)}</b><small>hoy</small>
-                  <div>{deposit > 0 ? "Anticipo para apartar" : "Sin anticipo"}</div>
-                </div>
-                <button form="datos" type="submit" className="d-cta" disabled={pending || !hold}>
-                  {pending ? "Apartando…" : "Apartar cancha"}
-                </button>
-              </>
-            )}
-          </div>
+        <footer className="d-bar fixed inset-x-0 bottom-0 md:hidden">
+          <div className="mx-auto flex max-w-[460px] items-center justify-between gap-3 px-[18px] pt-3.5 pb-[18px]">{action}</div>
         </footer>
       </div>
     </div>

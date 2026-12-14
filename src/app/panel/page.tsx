@@ -85,19 +85,34 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
   return (
     <>
       <AutoRefresh seconds={20} />
-      <header className="p-hdr">
+      <div className="p-shell">
+      {/* PC: barra lateral. Celular y iPad: encabezado y pestañas arriba. */}
+      <aside className="p-side" aria-label="Menú del panel">
+        <div className="p-logo"><Ball color="#d4f53c" line="#0d1114" /><b>Panel del club</b></div>
+        <p className="p-muted mt-1 text-sm">{staff.club.name}</p>
+        <nav className="mt-6 grid gap-1" role="tablist" aria-orientation="vertical">
+          <Link role="tab" aria-selected={tab === "agenda"} href={`/panel?d=${date}`} className="p-side-link">Agenda</Link>
+          <Link role="tab" aria-selected={tab === "caja"} href={`/panel?t=caja&d=${date}`} className="p-side-link">Caja</Link>
+        </nav>
+        <div className="mt-auto grid gap-2">
+          <span className="p-loc">{staff.role === "owner" ? "Propietario" : "Recepción"}</span>
+          <form action={signOut}><button className="mp w-full">Salir</button></form>
+        </div>
+      </aside>
+      <div className="min-w-0">
+      <header className="p-hdr lg:hidden">
         <div className="p-logo"><Ball color="#d4f53c" line="#0d1114" /><b>Panel del club</b></div>
         <div className="flex items-center gap-3">
           <span className="p-loc"><span className="hidden sm:inline">{staff.club.name} · </span>{staff.role === "owner" ? "Propietario" : "Recepción"}</span>
           <form action={signOut}><button className="mp">Salir</button></form>
         </div>
       </header>
-      <nav className="p-tabs" role="tablist">
+      <nav className="p-tabs lg:hidden" role="tablist">
         <Link role="tab" aria-selected={tab === "agenda"} href={`/panel?d=${date}`}>Agenda</Link>
         <Link role="tab" aria-selected={tab === "caja"} href={`/panel?t=caja&d=${date}`}>Caja</Link>
       </nav>
 
-      <main className="mx-auto max-w-3xl px-[18px] pb-10">
+      <main className="p-main">
         <div className="my-4 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Link href={`/panel?${tab === "caja" ? "t=caja&" : ""}d=${shift(-1)}`} className="mp grid place-items-center" aria-label="Día anterior">‹</Link>
@@ -109,12 +124,15 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
         </div>
 
         {tab === "agenda" ? (
-          <>
-          <Notices groups={notices} />
-          <div className="mb-3 flex justify-end">
-            <BlockForm key={date} courts={(courts ?? []).filter((c) => c.is_active)} date={date} utcOffset={utcOffsetOn(date, tz)} />
-          </div>
           <AgendaGrid
+            aside={
+              <>
+                <Notices groups={notices} />
+                <div className="mb-3 flex justify-end lg:block">
+                  <BlockForm key={date} courts={(courts ?? []).filter((c) => c.is_active)} date={date} utcOffset={utcOffsetOn(date, tz)} />
+                </div>
+              </>
+            }
             courts={courts ?? []}
             bookings={list}
             timeZone={tz}
@@ -126,7 +144,6 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
             currentUserId={staff.userId}
             undoSeconds={settings?.undo_seconds ?? 30}
           />
-          </>
         ) : (
           <Caja
             clubId={staff.club.id}
@@ -138,6 +155,8 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
           />
         )}
       </main>
+      </div>
+      </div>
     </>
   );
 }
@@ -166,6 +185,8 @@ function Caja({ clubId, date, canClose, bookings, lines, closed }: {
         <div><small>Saldos cobrados</small><b>{money(sum((l) => l.balance_cents))}</b></div>
       </div>
 
+      <div className="p-two">
+      <div>
       <p className="mt-4 mb-1.5 font-bold">Por forma de pago</p>
       {lines.map((l) => (
         <div key={l.method} className="p-cup">
@@ -186,11 +207,15 @@ function Caja({ clubId, date, canClose, bookings, lines, closed }: {
         </>
       )}
 
+      </div>
+      <div>
       {canClose ? (
         <CashClose key={date} clubId={clubId} date={date} lines={lines} closed={closed} />
       ) : (
         <p className="p-muted mt-4 text-sm">El corte se cierra el mismo día o después.</p>
       )}
+      </div>
+      </div>
     </>
   );
 }
