@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { capitalizeFirst, money, todayIn, zonedDayRange } from "@/lib/format";
 import { signOut } from "./login/actions";
 import { AgendaGrid, type AgendaBooking } from "./agenda-grid";
+import { CashClose, type CashLine } from "./cash-close";
 import { AutoRefresh } from "../f/[token]/auto-refresh";
 
 export const metadata: Metadata = { title: "Panel del club", robots: { index: false, follow: false } };
@@ -34,7 +35,7 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
   const weekday = new Date(`${date}T12:00:00Z`).getUTCDay();
 
   // RLS limita todo al club del usuario; el filtro por club_id solo acota la consulta.
-  const [{ data: courts }, { data: hours }, { data: bookings }, { data: settings }, { data: todayPayments }] = await Promise.all([
+  const [{ data: courts }, { data: hours }, { data: bookings }, { data: settings }, { data: cash }, { data: close }] = await Promise.all([
     supabase.from("courts").select("id, label, is_active").eq("club_id", staff.club.id).order("assign_order"),
     supabase.from("opening_hours").select("opens_at, closes_at").eq("club_id", staff.club.id).eq("weekday", weekday),
     supabase
@@ -46,7 +47,8 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
       .neq("status", "released")
       .order("starts_at"),
     supabase.from("club_settings").select("undo_seconds").eq("club_id", staff.club.id).single(),
-    supabase.from("payments").select("method, amount_cents").eq("club_id", staff.club.id).gte("created_at", start).lt("created_at", end),
+    supabase.rpc("get_cash_day", { p_club_id: staff.club.id, p_date: date }),
+    supabase.from("cash_closes").select("closed_at, note").eq("club_id", staff.club.id).eq("business_date", date).maybeSingle(),
   ]);
 
   const list = (bookings ?? []) as AgendaBooking[];
@@ -91,7 +93,7 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
         <div className="my-4 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Link href={`/panel?${tab === "caja" ? "t=caja&" : ""}d=${shift(-1)}`} className="mp grid place-items-center" aria-label="Día anterior">‹</Link>
-            <h1 className="p-title">{tab === "caja" ? "Caja" : dayTitle}</h1>
+            <h1 className="p-title">{dayTitle}</h1>
             <Link href={`/panel?${tab === "caja" ? "t=caja&" : ""}d=${shift(1)}`} className="mp grid place-items-center" aria-label="Día siguiente">›</Link>
             {!isToday && <Link href={`/panel${tab === "caja" ? "?t=caja" : ""}`} className="text-sm text-[#d4f53c] underline">Hoy</Link>}
           </div>
@@ -110,44 +112,70 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
             undoSeconds={settings?.undo_seconds ?? 30}
           />
         ) : (
-          <Caja dayTitle={dayTitle} bookings={active} payments={todayPayments ?? []} />
+          <Caja
+            clubId={staff.club.id}
+            date={date}
+            canClose={date <= todayIn(tz)}
+            bookings={active}
+            lines={(cash ?? []) as CashLine[]}
+            closed={close ? { at: `${new Intl.DateTimeFormat("es-MX", { timeZone: tz, dateStyle: "short", timeStyle: "short" }).format(new Date(close.closed_at))}`, note: close.note } : null}
+          />
         )}
       </main>
     </>
   );
 }
 
-const METHOD_LABEL: Record<string, string> = { transfer: "Transferencia", cash: "Efectivo en mostrador", card: "Terminal" };
+const METHOD_LABEL: Record<string, string> = { transfer: "Transferencia", cash: "Efectivo", card: "Terminal" };
 
-function Caja({ dayTitle, bookings, payments }: {
-  dayTitle: string;
+// P58: corte del día. Lo cobrado sale de los movimientos del día (zona del club), no de la fecha del partido.
+function Caja({ clubId, date, canClose, bookings, lines, closed }: {
+  clubId: string;
+  date: string;
+  canClose: boolean;
   bookings: AgendaBooking[];
-  payments: { method: string; amount_cents: number }[];
+  lines: CashLine[];
+  closed: { at: string; note: string | null } | null;
 }) {
-  const cobrado = payments.reduce((s, p) => s + p.amount_cents, 0);
-  const porCobrar = bookings.reduce((s, b) => s + b.price_cents - b.payments.reduce((t, p) => t + p.amount_cents, 0), 0);
-  const anticiposPend = bookings.filter((b) => b.status === "reserved").length;
-  const byMethod = ["transfer", "cash", "card"].map((m) => ({
-    m,
-    v: payments.filter((p) => p.method === m).reduce((s, p) => s + p.amount_cents, 0),
-  }));
+  const sum = (f: (l: CashLine) => number) => lines.reduce((s, l) => s + f(l), 0);
+  const cobrado = sum((l) => l.expected_cents);
+  const pendientes = bookings
+    .map((b) => ({ b, saldo: b.price_cents - b.payments.reduce((t, p) => t + p.amount_cents, 0) }))
+    .filter((x) => x.saldo > 0);
   return (
     <>
-      <p className="p-muted -mt-2 mb-2 text-sm">{dayTitle}</p>
       <div className="p-kpi">
-        <div><small>Cobrado hoy</small><b>{money(cobrado)}</b></div>
-        <div><small>Por cobrar</small><b>{money(porCobrar)}</b></div>
-        <div><small>Reservas</small><b>{bookings.length}</b></div>
-        <div><small>Esperando anticipo</small><b>{anticiposPend}</b></div>
+        <div><small>Cobrado</small><b>{money(cobrado)}</b></div>
+        <div><small>Por cobrar</small><b>{money(pendientes.reduce((s, x) => s + x.saldo, 0))}</b></div>
+        <div><small>Anticipos recibidos</small><b>{money(sum((l) => l.deposit_cents))}</b></div>
+        <div><small>Saldos cobrados</small><b>{money(sum((l) => l.balance_cents))}</b></div>
       </div>
-      <p className="mt-4 mb-1.5 font-bold">Hoy por forma de pago</p>
-      {byMethod.map(({ m, v }) => (
-        <div key={m} className="p-cup">
-          <div><b>{METHOD_LABEL[m]}</b><span>{money(v)}</span></div>
-          <i><em style={{ width: `${cobrado > 0 ? Math.max(0, (v / cobrado) * 100) : 0}%` }} /></i>
+
+      <p className="mt-4 mb-1.5 font-bold">Por forma de pago</p>
+      {lines.map((l) => (
+        <div key={l.method} className="p-cup">
+          <div><b>{METHOD_LABEL[l.method]}</b><span>{money(l.expected_cents)}</span></div>
+          <i><em style={{ width: `${cobrado > 0 ? Math.max(0, (l.expected_cents / cobrado) * 100) : 0}%` }} /></i>
+          <div className="!text-xs"><span>Anticipos {money(l.deposit_cents)} · Saldos {money(l.balance_cents)}</span></div>
         </div>
       ))}
-      <p className="p-muted mt-4 text-[13px]">El corte del día con lo declarado por recepción y sus diferencias (P58) llega en el siguiente bloque.</p>
+
+      {pendientes.length > 0 && (
+        <>
+          <p className="mt-5 mb-1.5 font-bold">Saldos pendientes de este día</p>
+          <ul className="p-rows">
+            {pendientes.map(({ b, saldo }) => (
+              <li key={b.id}><span>{b.player_name} · folio {b.folio}</span><b>{money(saldo)}</b></li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {canClose ? (
+        <CashClose key={date} clubId={clubId} date={date} lines={lines} closed={closed} />
+      ) : (
+        <p className="p-muted mt-4 text-sm">El corte se cierra el mismo día o después.</p>
+      )}
     </>
   );
 }

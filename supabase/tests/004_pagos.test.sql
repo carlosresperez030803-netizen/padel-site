@@ -3,6 +3,15 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(21);
 
+-- Aislamiento de la prueba: si alguien cerró el corte de hoy en la base local, se quita
+-- dentro de esta transacción (se revierte al final).
+alter table public.cash_close_lines disable trigger cash_close_lines_no_update;
+alter table public.cash_closes disable trigger cash_closes_no_update;
+delete from public.cash_close_lines;
+delete from public.cash_closes;
+alter table public.cash_close_lines enable trigger cash_close_lines_no_update;
+alter table public.cash_closes enable trigger cash_closes_no_update;
+
 insert into auth.users (id, email, aud, role) values
   ('22222222-2222-4222-8222-222222222222', 'recepcion-ceiba@example.test', 'authenticated', 'authenticated'),
   ('44444444-4444-4444-8444-444444444444', 'recepcion2-ceiba@example.test', 'authenticated', 'authenticated'),

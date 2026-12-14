@@ -36,7 +36,7 @@ reset role;
 -- Recepción ve la retención con su tiempo restante (P66) y elige cancha (P80).
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', true);
 set local role authenticated;
-select is((select count(*) from public.bookings where status = 'hold' and hold_expires_at > now())::int, 1,
+select is((select count(*) from public.bookings where id = (select hold_id from h where n = 1) and status = 'hold' and hold_expires_at > now())::int, 1,
   'recepción ve la retención activa');
 select throws_ok($$select * from public.create_hold('00000000-0000-4000-b000-000000000001', '2026-12-21 19:30-06', 90, 'reception',
     (select id from public.courts where label = '01' and venue_id = '00000000-0000-4000-b000-000000000001'))$$,

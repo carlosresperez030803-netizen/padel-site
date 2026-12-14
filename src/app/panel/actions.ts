@@ -14,6 +14,12 @@ const MESSAGES: Record<string, string> = {
   already_reversed: "Ese pago ya se deshizo o corrigió.",
   reason_required: "Escribe el motivo de la corrección.",
   not_reversible: "Ese movimiento no se puede corregir.",
+  owner_authorization_required: "El corte de ese día ya se cerró: la corrección la hace el propietario.",
+  club_not_found: "No tienes acceso a este club.",
+  future_day: "Solo se cierra el corte de hoy o de días anteriores.",
+  day_already_closed: "El corte de este día ya está cerrado.",
+  declared_required: "Escribe lo contado en efectivo y en terminal (puede ser 0).",
+  difference_note_required: "Explica cada diferencia antes de cerrar.",
 };
 const fail = (code?: string): Result => ({ ok: false, error: (code && MESSAGES[code]) || "Algo salió mal. Intenta de nuevo." });
 
@@ -56,4 +62,39 @@ export async function reversePayment(input: { paymentId: string; reason?: string
   if (error || !data) return fail(error?.message);
   refresh();
   return { ok: true, paymentId: data };
+}
+
+// P58: cierre del corte. Efectivo y terminal se cuentan; transferencia vacía = «Pendiente de verificar».
+const cents = z.number().int().min(0).max(100_000_000);
+const note = z.string().trim().max(300).optional();
+export async function closeCashDay(input: {
+  clubId: string;
+  date: string;
+  declared: { cash: number; card: number; transfer: number | null };
+  notes: { cash?: string; card?: string; transfer?: string };
+  note?: string;
+}): Promise<{ ok: true } | { ok: false; error: string }> {
+  const p = z
+    .object({
+      clubId: z.string().uuid(),
+      date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      declared: z.object({ cash: cents, card: cents, transfer: cents.nullable() }),
+      notes: z.object({ cash: note, card: note, transfer: note }),
+      note: z.string().trim().max(500).optional(),
+    })
+    .safeParse(input);
+  if (!p.success) return { ok: false, error: "Revisa los importes y las notas." };
+
+  const notes = Object.fromEntries(Object.entries(p.data.notes).filter(([, v]) => v && v.length >= 3));
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("close_cash_day", {
+    p_club_id: p.data.clubId,
+    p_date: p.data.date,
+    p_declared: p.data.declared,
+    p_notes: notes,
+    p_note: p.data.note && p.data.note.length >= 3 ? p.data.note : undefined,
+  });
+  if (error) return fail(error.message) as { ok: false; error: string };
+  refresh();
+  return { ok: true };
 }

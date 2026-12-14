@@ -49,6 +49,46 @@ isOneToOne: false
       referencedColumns: ["club_id","id"]
     }
                   ]
+                },"cash_close_lines": {
+                  Row: {
+                    "close_id": string,"club_id": string,"declared_cents": number | null,"expected_cents": number,"method": Database["public"]['Enums']["payment_method"],"note": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "close_id": string,"club_id": string,"declared_cents"?: number | null,"expected_cents": number,"method": Database["public"]['Enums']["payment_method"],"note"?: string | null
+                  }
+                  Update: {
+                    "close_id"?: string,"club_id"?: string,"declared_cents"?: number | null,"expected_cents"?: number,"method"?: Database["public"]['Enums']["payment_method"],"note"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cash_close_lines_close_id_club_id_fkey"
+      columns: ["close_id","club_id"]
+isOneToOne: false
+      referencedRelation: "cash_closes"
+      referencedColumns: ["id","club_id"]
+    }
+                  ]
+                },"cash_closes": {
+                  Row: {
+                    "business_date": string,"closed_at": string,"closed_by": string,"club_id": string,"id": string,"note": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "business_date": string,"closed_at"?: string,"closed_by": string,"club_id": string,"id"?: string,"note"?: string | null
+                  }
+                  Update: {
+                    "business_date"?: string,"closed_at"?: string,"closed_by"?: string,"club_id"?: string,"id"?: string,"note"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cash_closes_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"club_members": {
                   Row: {
                     "club_id": string,"created_at": string,"role": Database["public"]['Enums']["member_role"],"user_id": string
@@ -145,14 +185,14 @@ isOneToOne: false
                   ]
                 },"payments": {
                   Row: {
-                    "amount_cents": number,"booking_id": string,"club_id": string,"created_at": string,"created_by": string,"id": string,"idempotency_key": string,"kind": Database["public"]['Enums']["payment_kind"],"method": Database["public"]['Enums']["payment_method"],"reason": string | null,"reverses_payment_id": string | null
+                    "amount_cents": number,"booking_id": string,"club_id": string,"created_at": string,"created_by": string,"id": string,"idempotency_key": string,"kind": Database["public"]['Enums']["payment_kind"],"method": Database["public"]['Enums']["payment_method"],"reason": string | null,"reverses_payment_id": string | null,"seq": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_cents": number,"booking_id": string,"club_id": string,"created_at"?: string,"created_by": string,"id"?: string,"idempotency_key": string,"kind"?: Database["public"]['Enums']["payment_kind"],"method": Database["public"]['Enums']["payment_method"],"reason"?: string | null,"reverses_payment_id"?: string | null
+                    "amount_cents": number,"booking_id": string,"club_id": string,"created_at"?: string,"created_by": string,"id"?: string,"idempotency_key": string,"kind"?: Database["public"]['Enums']["payment_kind"],"method": Database["public"]['Enums']["payment_method"],"reason"?: string | null,"reverses_payment_id"?: string | null,"seq"?: never
                   }
                   Update: {
-                    "amount_cents"?: number,"booking_id"?: string,"club_id"?: string,"created_at"?: string,"created_by"?: string,"id"?: string,"idempotency_key"?: string,"kind"?: Database["public"]['Enums']["payment_kind"],"method"?: Database["public"]['Enums']["payment_method"],"reason"?: string | null,"reverses_payment_id"?: string | null
+                    "amount_cents"?: number,"booking_id"?: string,"club_id"?: string,"created_at"?: string,"created_by"?: string,"id"?: string,"idempotency_key"?: string,"kind"?: Database["public"]['Enums']["payment_kind"],"method"?: Database["public"]['Enums']["payment_method"],"reason"?: string | null,"reverses_payment_id"?: string | null,"seq"?: never
                   }
                   Relationships: [
                     {
@@ -226,9 +266,17 @@ isOneToOne: false
               "free_courts": number,"price_cents": number,"starts_at": string
             }[]
                            },
+"close_cash_day":
+{ Args: { "p_club_id": string,"p_date": string,"p_declared": Json,"p_note"?: string,"p_notes"?: Json }; Returns: string
+                           },
 "create_hold":
 { Args: { "p_channel"?: Database["public"]['Enums']["booking_channel"],"p_court_id"?: string,"p_duration_minutes": number,"p_starts_at": string,"p_venue_id": string }; Returns: {
               "court_id": string,"court_label": string,"expires_at": string,"hold_id": string,"hold_token": string,"price_cents": number
+            }[]
+                           },
+"get_cash_day":
+{ Args: { "p_club_id": string,"p_date": string }; Returns: {
+              "balance_cents": number,"closed_expected_cents": number,"declared_cents": number,"deposit_cents": number,"expected_cents": number,"method": Database["public"]['Enums']["payment_method"],"note": string
             }[]
                            },
 "get_folio":
