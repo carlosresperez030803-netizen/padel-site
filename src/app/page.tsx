@@ -1,11 +1,8 @@
 import Link from "next/link";
-import { Suspense } from "react";
 import { Ball } from "@/components/ball";
 import { Court } from "@/components/club-hero";
-import { createPublicClient } from "@/lib/supabase/public";
-import { ClubFinder } from "./_home/club-finder";
 
-// Portada general: para jugadores (buscar su club y reservar) y para organizadores (entrar al panel).
+// Portada general: explica cómo se reserva y da acceso al organizador. Cada club comparte su propio enlace.
 export default function Home() {
   return (
     <div className="directa home" style={{ "--brand": "#0d6b48" } as React.CSSProperties}>
@@ -19,8 +16,8 @@ export default function Home() {
           <div className="h-hero-grid">
             <div>
               <h1 className="d-hero-h">Tu cancha, sin llamadas</h1>
-              <p className="d-hero-p">Ve los horarios libres de tu club, aparta en un minuto y recibe tu folio al instante. Pagas el anticipo por transferencia o en el mostrador.</p>
-              <a href="#clubes" className="h-hero-cta">Buscar mi club</a>
+              <p className="d-hero-p">Ve los horarios libres de tu club, aparta en un minuto y recibe tu folio al instante. Para reservar, abre el enlace que te compartió tu club.</p>
+              <a href="#como" className="h-hero-cta">Cómo funciona</a>
             </div>
             <ExampleCard />
           </div>
@@ -28,17 +25,7 @@ export default function Home() {
       </header>
 
       <main>
-        <section id="clubes" className="h-sec">
-          <div className="h-wrap">
-            <h2 className="h-h2">Clubes con reserva en línea</h2>
-            <p className="h-lead">Elige tu club para ver sus horarios de hoy y de los próximos 7 días.</p>
-            <Suspense fallback={<p className="h-lead">Cargando clubes…</p>}>
-              <Clubs />
-            </Suspense>
-          </div>
-        </section>
-
-        <section className="h-sec h-sec-alt">
+        <section id="como" className="h-sec h-sec-alt">
           <div className="h-wrap">
             <h2 className="h-h2">Así reservas</h2>
             <ol className="h-steps">
@@ -74,10 +61,6 @@ export default function Home() {
   );
 }
 
-async function Clubs() {
-  const { data } = await createPublicClient().rpc("list_public_clubs");
-  return <ClubFinder clubs={(data ?? []).map((c) => ({ slug: c.slug, name: c.name, city: c.city, color: c.primary_color ?? "#0d6b48", courts: c.courts }))} />;
-}
 
 // Ilustra cómo se ve una reserva. Es un ejemplo, no disponibilidad real.
 function ExampleCard() {

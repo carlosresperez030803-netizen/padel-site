@@ -264,15 +264,6 @@ body {
 .home .h-sec-alt { background: #f0f4f1; }
 .home .h-h2 { font-size: 28px; font-weight: 800; letter-spacing: -.03em; margin: 0 0 6px; }
 .home .h-lead { color: #5b6b62; margin: 0 0 20px; }
-.home .h-search input { width: 100%; max-width: 420px; font: inherit; padding: 13px 14px; border-radius: 12px; border: 1px solid #cfdad3; background: #fff; margin-bottom: 18px; }
-.home .h-clubs { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.home .h-club { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 16px; background: #fff; border: 1px solid #e3eae6;
-  box-shadow: 0 1px 0 #e6ece8, 0 14px 30px -24px rgba(15,42,30,.5); transition: transform .12s, box-shadow .12s; }
-.home .h-club:hover { transform: translateY(-2px); box-shadow: 0 1px 0 #dce5e0, 0 20px 36px -24px rgba(15,42,30,.55); }
-.home .h-club-band { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 14px; flex: none;
-  background: linear-gradient(150deg, color-mix(in srgb, var(--club) 75%, white), var(--club)); }
-.home .h-club-body { display: grid; gap: 2px; min-width: 0; } .home .h-club-body b { font-size: 17px; } .home .h-club-body span { font-size: 14px; color: #5b6b62; }
-.home .h-club-go { margin-left: auto; flex: none; font-weight: 800; font-size: 14px; color: #fff; background: var(--club); padding: 10px 14px; border-radius: 10px; }
 .home .h-steps { list-style: none; counter-reset: s; margin: 20px 0 0; padding: 0; display: grid; gap: 14px; }
 .home .h-steps li { counter-increment: s; position: relative; padding: 18px 18px 18px 64px; background: #fff; border-radius: 16px; border: 1px solid #e3eae6; }
 .home .h-steps li::before { content: counter(s); position: absolute; left: 18px; top: 18px; display: grid; place-items: center; width: 32px; height: 32px;
@@ -298,14 +289,10 @@ body {
   .home .h-hero-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 40px; }
   .home .h-sec { padding: 72px 0; }
   .home .h-h2 { font-size: 36px; }
-  .home .h-clubs { grid-template-columns: repeat(2, 1fr); }
-  .home .h-steps { grid-template-columns: repeat(3, 1fr); }
-  .home .h-steps li { padding: 64px 20px 22px; } .home .h-steps li::before { top: 20px; left: 20px; }
+    .home .h-steps li { padding: 64px 20px 22px; } .home .h-steps li::before { top: 20px; left: 20px; }
   .home .h-org { padding: 80px 0; }
   .home .h-org-grid { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 48px; align-items: center; }
   .home .h-feats { grid-template-columns: repeat(2, 1fr); }
   .home .h-org-h { font-size: 56px; }
 }
-@media (min-width: 1100px) { .home .h-clubs { grid-template-columns: repeat(3, 1fr); } }
-@media (prefers-reduced-motion: reduce) { .home .h-club { transition: none; } }
-.home .h-club-body small { font-size: 12px; font-weight: 700; color: var(--club); }
+@media (min-width: 1100px) { @media (prefers-reduced-motion: reduce) { 

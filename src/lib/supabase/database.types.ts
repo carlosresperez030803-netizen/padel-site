@@ -157,14 +157,14 @@ isOneToOne: true
                   ]
                 },"clubs": {
                   Row: {
-                    "city": string | null,"created_at": string,"id": string,"is_active": boolean,"logo_url": string | null,"name": string,"plan": Database["public"]['Enums']["plan_tier"],"primary_color": string | null,"show_in_directory": boolean,"slug": string,"timezone": string,"whatsapp_phone": string | null
+                    "city": string | null,"created_at": string,"id": string,"is_active": boolean,"logo_url": string | null,"name": string,"plan": Database["public"]['Enums']["plan_tier"],"primary_color": string | null,"slug": string,"timezone": string,"whatsapp_phone": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "city"?: string | null,"created_at"?: string,"id"?: string,"is_active"?: boolean,"logo_url"?: string | null,"name": string,"plan"?: Database["public"]['Enums']["plan_tier"],"primary_color"?: string | null,"show_in_directory"?: boolean,"slug": string,"timezone"?: string,"whatsapp_phone"?: string | null
+                    "city"?: string | null,"created_at"?: string,"id"?: string,"is_active"?: boolean,"logo_url"?: string | null,"name": string,"plan"?: Database["public"]['Enums']["plan_tier"],"primary_color"?: string | null,"slug": string,"timezone"?: string,"whatsapp_phone"?: string | null
                   }
                   Update: {
-                    "city"?: string | null,"created_at"?: string,"id"?: string,"is_active"?: boolean,"logo_url"?: string | null,"name"?: string,"plan"?: Database["public"]['Enums']["plan_tier"],"primary_color"?: string | null,"show_in_directory"?: boolean,"slug"?: string,"timezone"?: string,"whatsapp_phone"?: string | null
+                    "city"?: string | null,"created_at"?: string,"id"?: string,"is_active"?: boolean,"logo_url"?: string | null,"name"?: string,"plan"?: Database["public"]['Enums']["plan_tier"],"primary_color"?: string | null,"slug"?: string,"timezone"?: string,"whatsapp_phone"?: string | null
                   }
                   Relationships: [
                     
@@ -319,11 +319,6 @@ isOneToOne: false
 "get_public_club":
 { Args: { "p_slug": string }; Returns: {
               "allowed_durations_minutes": (number)[],"cancellation_policy": string,"city": string,"club_id": string,"deposit_fixed_cents": number,"deposit_mode": Database["public"]['Enums']["deposit_mode"],"deposit_percent": number,"hold_minutes_web": number,"logo_url": string,"name": string,"plan": Database["public"]['Enums']["plan_tier"],"primary_color": string,"timezone": string,"venue_id": string,"venue_name": string,"whatsapp_phone": string
-            }[]
-                           },
-"list_public_clubs":
-{ Args: Record<PropertyKey, never>; Returns: {
-              "city": string,"courts": number,"name": string,"primary_color": string,"slug": string
             }[]
                            },
 "mark_contacted":
