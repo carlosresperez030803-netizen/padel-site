@@ -22,6 +22,7 @@ import { ArenaMap } from "./arena-map";
 // agenda, retención y folio que Directa. Cambia cómo se elige: por cancha o sobre el mapa.
 
 export type PlanClub = {
+  slug: string;
   name: string;
   color: string;
   accent: string;
@@ -74,7 +75,7 @@ export function PlanFlow(props: {
             <Mark />
             <b>{club.name}</b>
           </div>
-          <Link href="/panel" className="pl-org" prefetch={false}>Soy organizador</Link>
+          <Link href={`/panel?club=${club.slug}`} className="pl-org" prefetch={false}>Soy organizador</Link>
         </header>
         {!arena && (
           <section className="pl-hero">

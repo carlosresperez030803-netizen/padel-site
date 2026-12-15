@@ -15,14 +15,14 @@ export function Court() {
 }
 
 /** Portada del club: es la vista general para jugadores; el organizador entra desde aquí al panel. */
-export function ClubHero({ name, city, title, lead }: { name: string; city: string | null; title?: string; lead?: string }) {
+export function ClubHero({ slug, name, city, title, lead }: { slug?: string; name: string; city: string | null; title?: string; lead?: string }) {
   return (
     <header className="d-hero">
       <Court />
       <div className="d-hero-in">
         <div className="d-hero-top">
           <div className="d-logo"><Ball color="#fff" line="var(--brand)" /><b>{name}</b></div>
-          <Link href="/panel" className="d-org" prefetch={false}>Soy organizador</Link>
+          <Link href={slug ? `/panel?club=${slug}` : "/panel"} className="d-org" prefetch={false}>Soy organizador</Link>
         </div>
         {title && <h1 className="d-hero-h">{title}</h1>}
         {(lead || city) && <p className="d-hero-p">{lead ?? city}</p>}

@@ -6,6 +6,7 @@ import { money, timeIn } from "@/lib/format";
 import { getSlots, holdCourt, releaseHold, retryHold, submitBooking, type Hold, type Slot } from "./actions";
 
 type Club = {
+  slug: string;
   name: string;
   color: string;
   timeZone: string;
@@ -184,6 +185,7 @@ export function BookingFlow({ club, days }: { club: Club; days: Day[] }) {
     <div className="directa min-h-dvh" style={{ "--brand": club.color } as React.CSSProperties}>
       <div className="mx-auto flex min-h-dvh max-w-[460px] flex-col bg-[#fbfcfb] md:max-w-none">
         <ClubHero
+          slug={club.slug}
           name={club.name}
           city={club.city}
           title="Reserva tu cancha"

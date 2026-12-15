@@ -117,7 +117,7 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
       <header className="p-hdr lg:hidden">
         <div className="p-logo"><Ball color="#d4f53c" line="#0d1114" /><b>Panel del club</b></div>
         <div className="flex items-center gap-3">
-          <span className="p-loc"><span className="hidden sm:inline">{staff.club.name} · </span>{staff.role === "owner" ? "Propietario" : "Recepción"}</span>
+          <span className="p-loc"><span className="hidden sm:inline">{staff.club.name} · </span>{plan === "directa" ? "Directa" : plan === "club" ? "Club" : "Arena"} · {staff.role === "owner" ? "Dueño" : "Recepción"}</span>
           <form action={signOut}><button className="mp">Salir</button></form>
         </div>
       </header>

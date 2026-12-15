@@ -33,6 +33,7 @@ async function ClubBooking({ params }: { params: PageProps<"/[club]">["params"] 
     return (
       <BookingFlow
         club={{
+          slug,
           name: club.name,
           color: club.primary_color ?? "#0d6b48",
           timeZone: club.timezone,
@@ -62,6 +63,7 @@ async function ClubBooking({ params }: { params: PageProps<"/[club]">["params"] 
     <PlanFlow
       variant={club.plan}
       club={{
+        slug,
         name: club.name,
         color: club.primary_color ?? "#1d3fb0",
         accent: club.accent_color ?? "#5cc8f2",

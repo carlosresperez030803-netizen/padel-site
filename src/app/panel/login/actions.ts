@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 
-export async function signIn(_prev: { error: string } | null, formData: FormData) {
+export async function signIn(_prev: { error?: string; ok?: boolean } | null, formData: FormData): Promise<{ error?: string; ok?: boolean }> {
   const p = z
     .object({ email: z.string().email().max(200), password: z.string().min(8).max(200) })
     .safeParse({ email: formData.get("email"), password: formData.get("password") });
@@ -14,7 +14,8 @@ export async function signIn(_prev: { error: string } | null, formData: FormData
   const { error } = await supabase.auth.signInWithPassword(p.data);
   // Mensaje genérico: no revela si el correo existe.
   if (error) return { error: "Correo o contraseña incorrectos." };
-  redirect("/panel");
+  // El navegador entra al panel con una petición nueva: así nunca se mezcla con una sesión anterior.
+  return { ok: true };
 }
 
 export async function signOut() {
