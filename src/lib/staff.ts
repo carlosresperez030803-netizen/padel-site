@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 export type StaffContext = {
   userId: string;
   email: string | null;
-  club: { id: string; name: string; timezone: string; color: string };
+  club: { id: string; name: string; timezone: string; color: string; plan: "directa" | "club" | "arena" };
   role: "owner" | "reception";
 };
 
@@ -20,7 +20,7 @@ export async function requireStaff(): Promise<StaffContext> {
 
   const { data: membership } = await supabase
     .from("club_members")
-    .select("role, clubs(id, name, timezone, primary_color)")
+    .select("role, clubs(id, name, timezone, primary_color, plan)")
     .eq("user_id", auth.user.id)
     .order("created_at")
     .limit(1)
@@ -36,6 +36,7 @@ export async function requireStaff(): Promise<StaffContext> {
       name: membership.clubs.name,
       timezone: membership.clubs.timezone,
       color: membership.clubs.primary_color ?? "#0d6b48",
+      plan: membership.clubs.plan,
     },
   };
 }

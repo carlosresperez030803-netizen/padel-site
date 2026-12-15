@@ -17,6 +17,7 @@ export type AgendaBooking = {
   player_name: string | null;
   player_phone: string | null;
   price_cents: number;
+  extras_cents?: number;
   deposit_cents: number | null;
   deposit_due_at: string | null;
   hold_expires_at: string | null;

@@ -1,0 +1,568 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { money, timeIn } from "@/lib/format";
+import {
+  enrollInClass,
+  getCourtSlots,
+  getHoldEquipment,
+  holdChosenCourt,
+  registerPair,
+  releaseHold,
+  retryHold,
+  submitBookingWithEquipment,
+  type CourtSlot,
+  type EquipmentOffer,
+  type Hold,
+} from "./actions";
+import { ArenaMap } from "./arena-map";
+
+// Club («¿Qué quieres reservar?») y Arena («¿En qué cancha quieres jugar?») comparten la misma
+// agenda, retención y folio que Directa. Cambia cómo se elige: por cancha o sobre el mapa.
+
+export type PlanClub = {
+  name: string;
+  color: string;
+  accent: string;
+  tagline: string | null;
+  timeZone: string;
+  city: string | null;
+  venueId: string;
+  durations: number[];
+  cancellationPolicy: string | null;
+  deposit: { mode: "fixed" | "percent" | "none"; fixedCents: number | null; percent: number | null };
+};
+export type PlanCourt = { id: string; label: string; covered: boolean; description: string | null };
+export type PlanClass = { id: string; title: string; coach: string; level: string | null; minutes: number; priceCents: number; courtLabel: string | null };
+export type PlanSession = { classId: string; date: string; startsAt: string; spotsLeft: number };
+export type PlanTournament = {
+  id: string; name: string; startsOn: string; description: string | null; entryCents: number;
+  categories: { id: string; name: string; capacity: number; taken: number }[];
+};
+type Day = { date: string; weekday: string; day: number; month: string; long: string };
+
+function depositFor(d: PlanClub["deposit"], price: number) {
+  if (d.mode === "fixed") return Math.min(d.fixedCents ?? 0, price);
+  if (d.mode === "percent") return Math.min(price, Math.ceil((price * (d.percent ?? 0)) / 100 / 100) * 100);
+  return 0;
+}
+const endTime = (startsAt: string, minutes: number, tz: string) =>
+  timeIn(new Date(new Date(startsAt).getTime() + minutes * 60_000).toISOString(), tz);
+const mmss = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+
+export function PlanFlow(props: {
+  variant: "club" | "arena";
+  club: PlanClub;
+  days: Day[];
+  courts: PlanCourt[];
+  classes: PlanClass[];
+  sessions: PlanSession[];
+  tournaments: PlanTournament[];
+}) {
+  const { variant, club, courts } = props;
+  const arena = variant === "arena";
+  const tabs: [string, string][] = [["canchas", "Canchas"], ["clases", "Clases"]];
+  if (arena && props.tournaments.length) tabs.push(["torneo", "Torneo"]);
+  const [tab, setTab] = useState("canchas");
+
+  return (
+    <div className={`plan ${arena ? "pa" : "pc"} min-h-dvh`} style={{ "--brand": club.color, "--accent": club.accent } as React.CSSProperties}>
+      <div className="mx-auto flex min-h-dvh max-w-[520px] flex-col md:max-w-[1100px]">
+        <header className="pl-hdr">
+          <div className="pl-logo">
+            <Mark />
+            <b>{club.name}</b>
+          </div>
+          <Link href="/panel" className="pl-org" prefetch={false}>Soy organizador</Link>
+        </header>
+        {!arena && (
+          <section className="pl-hero">
+            <p>{club.city ?? "Club de pádel"}</p>
+            <h1>{club.tagline ?? "Reserva tu cancha"}</h1>
+            <span>{courts.length} canchas{courts.every((c) => c.covered) ? " techadas" : ""} · reserva, renta equipo y toma clases</span>
+          </section>
+        )}
+        <nav className="pl-tabs" role="tablist">
+          {tabs.map(([k, n]) => (
+            <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)}>{n}</button>
+          ))}
+        </nav>
+        {tab === "canchas" && <CourtBooking {...props} />}
+        {tab === "clases" && <Classes club={club} classes={props.classes} sessions={props.sessions} />}
+        {tab === "torneo" && <Tournaments tournaments={props.tournaments} />}
+      </div>
+    </div>
+  );
+}
+
+function Mark() {
+  // Marca genérica: el club puede poner su logotipo (logo_url) cuando lo entregue.
+  return (
+    <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true" className="pl-mark">
+      <circle cx="15" cy="15" r="14" />
+      <circle cx="15" cy="15" r="9" fill="none" />
+      <path d="M11 8.5V21.5M15 6V24M19 8.5V21.5M7 15H23" />
+    </svg>
+  );
+}
+
+// ─── Reserva de cancha ──────────────────────────────────────────────────────
+function CourtBooking({ variant, club, days, courts }: Parameters<typeof PlanFlow>[0]) {
+  const arena = variant === "arena";
+  const tz = club.timeZone;
+  const [day, setDay] = useState(days[0].date);
+  const [duration, setDuration] = useState(club.durations.includes(90) ? 90 : club.durations[0]);
+  const [slots, setSlots] = useState<CourtSlot[] | null>(null);
+  const [courtId, setCourtId] = useState<string | null>(arena ? null : courts[0]?.id ?? null);
+  const [hour, setHour] = useState<string | null>(null);
+  const [view, setView] = useState<"mapa" | "lista">("mapa");
+  const [picked, setPicked] = useState<{ courtId: string; startsAt: string } | null>(null);
+  const [hold, setHold] = useState<Hold | null>(null);
+  const [offers, setOffers] = useState<EquipmentOffer[]>([]);
+  const [qty, setQty] = useState<Record<string, number>>({});
+  const [step, setStep] = useState<"cancha" | "datos">("cancha");
+  const [secondsLeft, setSecondsLeft] = useState(0);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [accepted, setAccepted] = useState(false);
+  const [pending, startTransition] = useTransition();
+  const retrying = useRef(false);
+  const holdRef = useRef<Hold | null>(null);
+  useEffect(() => {
+    holdRef.current = hold;
+  }, [hold]);
+
+  const loadSlots = useCallback(() => {
+    startTransition(async () => {
+      const r = await getCourtSlots({ venueId: club.venueId, date: day, duration });
+      if (r.ok) setSlots(r.data);
+      else setError(r.error);
+    });
+  }, [club.venueId, day, duration]);
+  useEffect(() => {
+    loadSlots();
+  }, [loadSlots]);
+
+  const hours = useMemo(() => [...new Set((slots ?? []).map((s) => s.startsAt))], [slots]);
+  const at = useCallback((c: string, h: string) => slots?.find((s) => s.courtId === c && s.startsAt === h), [slots]);
+  const freeAt = useCallback((h: string) => courts.filter((c) => at(c.id, h)?.isFree).length, [courts, at]);
+  const shownHour = hour && hours.includes(hour) ? hour : hours.find((h) => freeAt(h) > 0) ?? hours[0] ?? null;
+
+  const dropHold = useCallback(() => {
+    const h = holdRef.current;
+    if (h) void releaseHold({ holdId: h.holdId, holdToken: h.holdToken });
+    setHold(null);
+    setPicked(null);
+    setOffers([]);
+    setQty({});
+    setNotice(null);
+  }, []);
+
+  const lostHold = useCallback(
+    (message: string) => {
+      setHold(null);
+      setPicked(null);
+      setOffers([]);
+      setNotice(null);
+      setStep("cancha");
+      setError(message);
+      loadSlots();
+    },
+    [loadSlots],
+  );
+
+  useEffect(() => {
+    if (!hold) return;
+    if (secondsLeft > 0) {
+      const t = setTimeout(() => setSecondsLeft((s) => s - 1), 1000);
+      return () => clearTimeout(t);
+    }
+    if (retrying.current) return;
+    retrying.current = true;
+    retryHold({ holdId: hold.holdId, holdToken: hold.holdToken }).then((r) => {
+      retrying.current = false;
+      if (r.ok) {
+        setSecondsLeft(r.data.secondsLeft);
+        setNotice("Se acabó el tiempo, pero la cancha seguía libre: te la guardamos un poco más.");
+      } else lostHold(r.error);
+    });
+  }, [hold, secondsLeft, lostHold]);
+
+  function pick(cId: string, startsAt: string) {
+    if (picked?.courtId === cId && picked.startsAt === startsAt) return;
+    setError(null);
+    dropHold();
+    setCourtId(cId);
+    setHour(startsAt);
+    setPicked({ courtId: cId, startsAt });
+    startTransition(async () => {
+      const r = await holdChosenCourt({ venueId: club.venueId, courtId: cId, startsAt, duration });
+      if (!r.ok) {
+        setPicked(null);
+        setError(r.error);
+        loadSlots();
+        return;
+      }
+      setHold(r.data);
+      setSecondsLeft(r.data.secondsLeft);
+      const e = await getHoldEquipment({ holdId: r.data.holdId, holdToken: r.data.holdToken });
+      if (e.ok) setOffers(e.data);
+    });
+  }
+
+  function pickHour(e: React.MouseEvent<HTMLButtonElement>) {
+    const h = e.currentTarget.dataset.h;
+    if (h && courtId) pick(courtId, h);
+  }
+
+  function submit(ev: React.FormEvent) {
+    ev.preventDefault();
+    if (!hold) return;
+    setError(null);
+    const items = Object.entries(qty).filter(([, n]) => n > 0).map(([itemId, quantity]) => ({ itemId, quantity }));
+    startTransition(async () => {
+      const r = await submitBookingWithEquipment({ holdId: hold.holdId, holdToken: hold.holdToken, name, phone, acceptedPolicy: accepted, items });
+      if (r && !r.ok) {
+        if (/liberó|ya no está apartada/.test(r.error)) lostHold(r.error);
+        else setError(r.error);
+      }
+    });
+  }
+
+  const selectedDay = days.find((d) => d.date === day) ?? days[0];
+  const court = courts.find((c) => c.id === (picked?.courtId ?? courtId));
+  const extras = offers.reduce((t, o) => t + (qty[o.itemId] ?? 0) * o.priceCents, 0);
+  const rent = hold?.priceCents ?? 0;
+  const deposit = hold ? depositFor(club.deposit, rent) : 0;
+
+  const summary = hold && picked && (
+    <ul className="pl-rows">
+      <li><span>{selectedDay.long}</span><b>{timeIn(picked.startsAt, tz)} a {endTime(picked.startsAt, duration, tz)}</b></li>
+      <li><span>Cancha</span><b>{hold.courtLabel}</b></li>
+      <li><span>Renta {duration} min</span><b>{money(rent)}</b></li>
+      {offers.filter((o) => qty[o.itemId]).map((o) => (
+        <li key={o.itemId}><span>{o.name} × {qty[o.itemId]}</span><b>{money(o.priceCents * qty[o.itemId])}</b></li>
+      ))}
+      <li><span>Total</span><b>{money(rent + extras)} MXN</b></li>
+      {deposit > 0 && <li><span>Anticipo</span><b>{money(deposit)}</b></li>}
+      <li><span>Saldo en el club</span><b>{money(rent + extras - deposit)}</b></li>
+    </ul>
+  );
+
+  const action =
+    step === "cancha" ? (
+      <>
+        <div className="t"><b>{hold ? money(rent + extras) : "—"}</b><small>MXN</small><div>{deposit > 0 ? `Anticipo ${money(deposit)}` : " "}</div></div>
+        <button type="button" className="pl-cta" disabled={!hold || pending} onClick={() => { setError(null); setStep("datos"); }}>Continuar</button>
+      </>
+    ) : (
+      <>
+        <div className="t"><b>{money(deposit > 0 ? deposit : rent + extras)}</b><small>hoy</small><div>{deposit > 0 ? "Anticipo para apartar" : "Sin anticipo"}</div></div>
+        <button form="pl-datos" type="submit" className="pl-cta" disabled={pending || !hold}>{pending ? "Apartando…" : "Apartar cancha"}</button>
+      </>
+    );
+
+  const timer = hold && <span className="pl-timer">{mmss(secondsLeft)}</span>;
+
+  return (
+    <main className="pl-main">
+      <div className="min-w-0">
+        {step === "cancha" ? (
+          <>
+            {arena && shownHour && (
+              <div className="pl-mapwrap">
+                {view === "mapa" ? (
+                  <ArenaMap
+                    courts={courts.map((c) => {
+                      const s = at(c.id, shownHour);
+                      return { id: c.id, label: c.label, covered: c.covered, state: !s ? "closed" : s.isFree ? "free" : "busy" };
+                    })}
+                    selected={picked?.courtId ?? null}
+                    onPick={(id) => pick(id, shownHour)}
+                    hourLabel={timeIn(shownHour, tz)}
+                  />
+                ) : (
+                  <ul className="pl-list">
+                    {courts.map((c) => {
+                      const s = at(c.id, shownHour);
+                      const free = !!s?.isFree;
+                      return (
+                        <li key={c.id}>
+                          <button type="button" disabled={!free} aria-pressed={picked?.courtId === c.id} onClick={() => pick(c.id, shownHour)}>
+                            <b>Cancha {c.label}</b>
+                            <small>{c.description ?? (c.covered ? "Techada" : "Abierta")}</small>
+                            <em>{free ? "Libre" : "Ocupada"}</em>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+                <div className="pl-mode" role="group" aria-label="Vista">
+                  <button type="button" aria-pressed={view === "mapa"} onClick={() => setView("mapa")}>Mapa</button>
+                  <button type="button" aria-pressed={view === "lista"} onClick={() => setView("lista")}>Lista</button>
+                </div>
+              </div>
+            )}
+
+            <div className="pl-days">
+              {days.map((d, i) => (
+                <button key={d.date} type="button" aria-pressed={day === d.date} onClick={() => { dropHold(); setDay(d.date); setHour(null); }}>
+                  <small>{i === 0 ? "Hoy" : i === 1 ? "Mañana" : d.weekday}</small><b>{d.day}</b>
+                </button>
+              ))}
+            </div>
+            <div className="pl-seg" style={{ gridTemplateColumns: `repeat(${club.durations.length}, 1fr)` }}>
+              {club.durations.map((m) => (
+                <button key={m} type="button" aria-pressed={duration === m} onClick={() => { dropHold(); setDuration(m); }}>{m} min</button>
+              ))}
+            </div>
+
+            {error && <p role="alert" className="pl-alert">{error}</p>}
+            {slots === null ? (
+              <p className="pl-muted">Buscando horarios…</p>
+            ) : hours.length === 0 ? (
+              <p className="pl-muted">No hay horarios este día.</p>
+            ) : arena ? (
+              <>
+                <p className="pl-q">Desliza la hora y toca una cancha libre en el mapa</p>
+                <div className="pl-hourbar" role="group" aria-label="Hora">
+                  {hours.map((h) => {
+                    const n = freeAt(h);
+                    return (
+                      <button key={h} type="button" aria-pressed={shownHour === h} disabled={n === 0} onClick={() => { if (picked && picked.startsAt !== h) dropHold(); setHour(h); }}>
+                        <b>{timeIn(h, tz)}</b><small>{n === 0 ? "Llena" : `${n} libre${n > 1 ? "s" : ""}`}</small>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="pl-q">¿En qué cancha quieres jugar?</p>
+                <div className="pl-courts">
+                  {courts.map((c) => {
+                    const n = hours.filter((h) => at(c.id, h)?.isFree).length;
+                    return (
+                      <button key={c.id} type="button" aria-pressed={courtId === c.id} onClick={() => { if (courtId !== c.id) dropHold(); setCourtId(c.id); }}>
+                        <b>{c.label}</b>
+                        <small>{c.description ?? (c.covered ? "Techada" : "Abierta")}</small>
+                        <em>{n ? `${n} horarios libres` : "Sin horarios"}</em>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="pl-q">¿A qué hora?</p>
+                <div className="pl-hours">
+                  {courtId && hours.map((h) => {
+                    const s = at(courtId, h);
+                    const on = picked?.startsAt === h && picked.courtId === courtId;
+                    return (
+                      <button key={h} type="button" disabled={!s?.isFree && !on} aria-pressed={on} data-h={h} onClick={pickHour}>
+                        <b>{timeIn(h, tz)}</b><small>{on ? "Tuya" : s?.isFree ? (s.priceCents != null ? money(s.priceCents) : "") : "Ocupada"}</small>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+
+            {picked && !hold && pending && <p className="pl-muted mt-4">Apartando la cancha…</p>}
+            {hold && picked && (
+              <div className="pl-hold">
+                <p>
+                  Te guardamos la <b>cancha {hold.courtLabel}</b> de {timeIn(picked.startsAt, tz)} a {endTime(picked.startsAt, duration, tz)} por {timer}
+                </p>
+                {court?.description && <small>{court.description}</small>}
+              </div>
+            )}
+            {notice && <p className="pl-alert ok">{notice}</p>}
+
+            {hold && offers.length > 0 && (
+              <div className="pl-gear">
+                <p className="pl-q !mt-0">¿Rentas equipo?</p>
+                {offers.map((o) => {
+                  const n = qty[o.itemId] ?? 0;
+                  return (
+                    <div key={o.itemId} className="pl-gear-row">
+                      <div><b>{o.name}</b><small>{money(o.priceCents)} c/u · {o.free > 0 ? `${o.free} disponibles` : "agotado en este horario"}</small></div>
+                      <div className="pl-stepper">
+                        <button type="button" aria-label={`Quitar ${o.name}`} disabled={n === 0} onClick={() => setQty({ ...qty, [o.itemId]: n - 1 })}>−</button>
+                        <b aria-live="polite">{n}</b>
+                        <button type="button" aria-label={`Agregar ${o.name}`} disabled={n >= Math.min(o.free, 8)} onClick={() => setQty({ ...qty, [o.itemId]: n + 1 })}>+</button>
+                      </div>
+                    </div>
+                  );
+                })}
+                <small className="pl-muted">El equipo se paga en el club; no cambia el anticipo.</small>
+              </div>
+            )}
+          </>
+        ) : (
+          <form id="pl-datos" onSubmit={submit} className="pl-form">
+            <button type="button" className="pl-back" onClick={() => setStep("cancha")}>‹ Cambiar cancha u horario</button>
+            <h2>Tus datos</h2>
+            {hold && <p className="pl-muted md:hidden">Te guardamos la cancha {timer}</p>}
+            {notice && <p className="pl-alert ok">{notice}</p>}
+            <label className="pl-field"><span>Nombre</span><input required minLength={2} maxLength={80} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} /></label>
+            <label className="pl-field"><span>WhatsApp</span><input required inputMode="tel" autoComplete="tel" placeholder="999 123 4567" value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
+            {summary && <div className="pl-card md:hidden">{summary}</div>}
+            <label className="pl-check">
+              <input type="checkbox" required checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
+              <span>{club.cancellationPolicy ?? "Acepto las condiciones del club para reservar y cancelar."}</span>
+            </label>
+            {error && <p role="alert" className="pl-alert">{error}</p>}
+          </form>
+        )}
+      </div>
+
+      <aside className="hidden md:block" aria-label="Tu reserva">
+        <div className="pl-card pl-side">
+          <p className="pl-kicker">Tu reserva</p>
+          {summary ?? <p className="pl-muted py-3">{arena ? "Elige la hora y toca una cancha libre en el mapa. Te la guardamos mientras completas tus datos." : "Elige la cancha y la hora. Te la guardamos mientras completas tus datos."}</p>}
+          {hold && <p className="pl-muted">Te la guardamos {timer}</p>}
+          <div className="pl-side-cta">{action}</div>
+        </div>
+      </aside>
+
+      <footer className="pl-bar md:hidden">
+        <div className="mx-auto flex max-w-[520px] items-center justify-between gap-3 px-[18px] pt-3.5 pb-[18px]">{action}</div>
+      </footer>
+    </main>
+  );
+}
+
+// ─── Clases ─────────────────────────────────────────────────────────────────
+function Classes({ club, classes, sessions }: { club: PlanClub; classes: PlanClass[]; sessions: PlanSession[] }) {
+  const tz = club.timeZone;
+  const [open, setOpen] = useState<PlanSession | null>(null);
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [done, setDone] = useState<{ code: string; s: PlanSession } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const dayFmt = new Intl.DateTimeFormat("es-MX", { timeZone: tz, weekday: "short", day: "numeric", month: "short" });
+
+  if (!classes.length) return <main className="pl-main"><p className="pl-muted">El club todavía no publica clases.</p></main>;
+
+  function enroll(e: React.FormEvent) {
+    e.preventDefault();
+    if (!open) return;
+    setError(null);
+    startTransition(async () => {
+      const r = await enrollInClass({ classId: open.classId, date: open.date, name, phone });
+      if (r.ok) { setDone({ code: r.data.code, s: open }); setOpen(null); }
+      else setError(r.error);
+    });
+  }
+
+  return (
+    <main className="pl-main one">
+      <div>
+        <h2 className="pl-h2">Clases de la semana</h2>
+        <p className="pl-muted">Grupos pequeños con profesor. Aparta tu lugar y paga en el club.</p>
+        {done && (
+          <div className="pl-done" role="status">
+            <b>Tu lugar quedó apartado</b>
+            <span>{classes.find((k) => k.id === done.s.classId)?.title}, {dayFmt.format(new Date(done.s.startsAt))} a las {timeIn(done.s.startsAt, tz)}. Código {done.code}.</span>
+          </div>
+        )}
+        {classes.map((k) => {
+          const ss = sessions.filter((s) => s.classId === k.id).slice(0, 4);
+          return (
+            <article key={k.id} className="pl-class">
+              <header>
+                <div><b>{k.title}</b><small>{[k.level, `con ${k.coach}`, k.courtLabel ? `cancha ${k.courtLabel}` : null].filter(Boolean).join(" · ")}</small></div>
+                <em>{money(k.priceCents)}</em>
+              </header>
+              <div className="pl-sessions">
+                {ss.length === 0 && <small className="pl-muted">Sin fechas próximas.</small>}
+                {ss.map((s) => (
+                  <button key={s.date} type="button" disabled={s.spotsLeft <= 0} aria-pressed={open?.classId === s.classId && open.date === s.date}
+                    onClick={() => { setOpen(s); setDone(null); setError(null); }}>
+                    <b>{dayFmt.format(new Date(s.startsAt))} · {timeIn(s.startsAt, tz)}</b>
+                    <small>{s.spotsLeft <= 0 ? "Llena" : s.spotsLeft === 1 ? "Último lugar" : `${s.spotsLeft} lugares`}</small>
+                  </button>
+                ))}
+              </div>
+              {open && open.classId === k.id && (
+                <form className="pl-inline" onSubmit={enroll}>
+                  <label className="pl-field"><span>Nombre</span><input required minLength={2} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></label>
+                  <label className="pl-field"><span>WhatsApp</span><input required inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="999 123 4567" autoComplete="tel" /></label>
+                  {error && <p role="alert" className="pl-alert">{error}</p>}
+                  <button className="pl-cta w-full" disabled={pending}>{pending ? "Apartando…" : "Apartar mi lugar"}</button>
+                </form>
+              )}
+            </article>
+          );
+        })}
+      </div>
+    </main>
+  );
+}
+
+// ─── Torneos por parejas (Arena) ────────────────────────────────────────────
+function Tournaments({ tournaments }: { tournaments: PlanTournament[] }) {
+  const [cat, setCat] = useState<string | null>(null);
+  const [p1, setP1] = useState("");
+  const [p2, setP2] = useState("");
+  const [phone, setPhone] = useState("");
+  const [done, setDone] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const fmt = new Intl.DateTimeFormat("es-MX", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!cat) return setError("Elige una categoría.");
+    setError(null);
+    startTransition(async () => {
+      const r = await registerPair({ categoryId: cat, player1: p1, player2: p2, phone });
+      if (r.ok) setDone(r.data.code);
+      else setError(r.error);
+    });
+  }
+
+  return (
+    <main className="pl-main one">
+      <div>
+        {tournaments.map((t) => (
+          <section key={t.id}>
+            <h2 className="pl-h2">{t.name}</h2>
+            <p className="pl-muted first-letter:uppercase">{fmt.format(new Date(`${t.startsOn}T12:00:00Z`))} · {money(t.entryCents)} por pareja</p>
+            {t.description && <p className="pl-desc">{t.description}</p>}
+            <div className="pl-cups">
+              {t.categories.map((k) => {
+                const full = k.taken >= k.capacity;
+                return (
+                  <button key={k.id} type="button" disabled={full} aria-pressed={cat === k.id} onClick={() => { setCat(k.id); setDone(null); }}>
+                    <span><b>{k.name}</b><small>{full ? "Llena" : `${k.capacity - k.taken} lugares`} · {k.taken} de {k.capacity} parejas</small></span>
+                    <i><em style={{ width: `${Math.round((k.taken / k.capacity) * 100)}%` }} /></i>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        ))}
+        {done ? (
+          <div className="pl-done" role="status">
+            <b>Pareja inscrita</b>
+            <span>Código {done}. La inscripción se paga en recepción antes del torneo.</span>
+          </div>
+        ) : (
+          <form className="pl-inline" onSubmit={submit}>
+            <p className="pl-q !mt-2">Inscribe a tu pareja</p>
+            <label className="pl-field"><span>Jugador 1</span><input required minLength={2} maxLength={80} value={p1} onChange={(e) => setP1(e.target.value)} /></label>
+            <label className="pl-field"><span>Jugador 2</span><input required minLength={2} maxLength={80} value={p2} onChange={(e) => setP2(e.target.value)} /></label>
+            <label className="pl-field"><span>WhatsApp de contacto</span><input required inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="999 123 4567" /></label>
+            {error && <p role="alert" className="pl-alert">{error}</p>}
+            <button className="pl-cta w-full" disabled={pending || !cat}>{pending ? "Inscribiendo…" : cat ? "Inscribir pareja" : "Elige una categoría"}</button>
+          </form>
+        )}
+      </div>
+    </main>
+  );
+}

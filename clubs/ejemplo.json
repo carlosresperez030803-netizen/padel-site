@@ -1,0 +1,38 @@
+{
+  "slug": "club-ejemplo",
+  "name": "Club Ejemplo",
+  "plan": "directa",
+  "city": "Mérida, Yuc.",
+  "timezone": "America/Merida",
+  "whatsapp": "+529990000000",
+  "primaryColor": "#1d3fb0",
+  "accentColor": "#5cc8f2",
+  "tagline": "Reserva tu cancha en un minuto.",
+  "venue": { "name": "Club Ejemplo", "address": "Dirección del club" },
+  "courts": [
+    { "label": "01", "covered": true, "description": "Junto a la entrada" },
+    { "label": "02", "covered": true, "description": "Central" }
+  ],
+  "hours": [{ "days": [0, 1, 2, 3, 4, 5, 6], "from": "07:00", "to": "23:00" }],
+  "granularityMinutes": 30,
+  "durations": [60, 90],
+  "deposit": { "mode": "fixed", "pesos": 150 },
+  "depositDeadlineHours": 12,
+  "transferInstructions": "Transfiere a la CLABE del club y manda tu comprobante por WhatsApp con tu folio.",
+  "cancellationPolicy": "Puedes cancelar sin costo hasta 12 horas antes. Después, el anticipo no se devuelve.",
+  "rates": [
+    { "name": "Día 60", "days": [0, 1, 2, 3, 4, 5, 6], "from": "07:00", "to": "17:00", "minutes": 60, "pesos": 300 },
+    { "name": "Día 90", "days": [0, 1, 2, 3, 4, 5, 6], "from": "07:00", "to": "17:00", "minutes": 90, "pesos": 420 },
+    { "name": "Noche 60", "days": [0, 1, 2, 3, 4, 5, 6], "from": "17:00", "to": "23:00", "minutes": 60, "pesos": 380 },
+    { "name": "Noche 90", "days": [0, 1, 2, 3, 4, 5, 6], "from": "17:00", "to": "23:00", "minutes": 90, "pesos": 540 }
+  ],
+  "equipment": [{ "name": "Pala", "pesos": 50, "stock": 8 }],
+  "classes": [
+    { "title": "Iniciación", "coach": "Profesor del club", "level": "Principiantes", "weekday": 2, "at": "18:00", "minutes": 60, "capacity": 4, "pesos": 250, "court": "01" }
+  ],
+  "tournaments": [],
+  "staff": [
+    { "email": "dueno@club-ejemplo.test", "role": "owner" },
+    { "email": "recepcion@club-ejemplo.test", "role": "reception" }
+  ]
+}

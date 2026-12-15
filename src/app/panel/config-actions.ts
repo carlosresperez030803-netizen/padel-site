@@ -27,11 +27,13 @@ export async function saveClub(_: SaveState, f: FormData): Promise<SaveState> {
     name: z.string().trim().min(2).max(120),
     city: z.string().trim().max(80),
     color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
-    whatsapp: z.string().trim().regex(/^\d{10}$/),
-  }).safeParse({ name: f.get("name"), city: f.get("city"), color: f.get("color"), whatsapp: String(f.get("whatsapp") ?? "").replace(/\D/g, "").slice(-10) });
-  if (!p.success) return bad("Revisa el nombre, el color y el WhatsApp de 10 dígitos.");
+    accent: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+    tagline: z.string().trim().max(120),
+    whatsapp: z.union([z.literal(""), z.string().regex(/^\d{10}$/)]),
+  }).safeParse({ name: f.get("name"), city: f.get("city"), color: f.get("color"), accent: f.get("accent") ?? f.get("color"), tagline: f.get("tagline") ?? "", whatsapp: String(f.get("whatsapp") ?? "").replace(/\D/g, "").slice(-10) });
+  if (!p.success) return bad("Revisa el nombre, los colores y el WhatsApp de 10 dígitos.");
   const { error } = await ctx.supabase.from("clubs")
-    .update({ name: p.data.name, city: p.data.city || null, primary_color: p.data.color, whatsapp_phone: `+52${p.data.whatsapp}` })
+    .update({ name: p.data.name, city: p.data.city || null, primary_color: p.data.color, accent_color: p.data.accent, tagline: p.data.tagline || null, whatsapp_phone: p.data.whatsapp ? `+52${p.data.whatsapp}` : null })
     .eq("id", ctx.staff.club.id);
   if (error) return bad("No se pudo guardar. Intenta de nuevo.");
   refresh();
@@ -117,9 +119,10 @@ export async function saveCourts(_: SaveState, f: FormData): Promise<SaveState> 
   if (!ctx) return bad("Solo el propietario puede cambiar la configuración.");
   for (const id of f.getAll("courtId").map(String)) {
     const label = z.string().trim().min(1).max(20).safeParse(f.get(`label-${id}`));
-    if (!z.string().uuid().safeParse(id).success || !label.success) return bad("Cada cancha necesita un nombre corto.");
+    const desc = z.string().trim().max(160).safeParse(f.get(`desc-${id}`) ?? "");
+    if (!z.string().uuid().safeParse(id).success || !label.success || !desc.success) return bad("Cada cancha necesita un nombre corto.");
     const { error } = await ctx.supabase.from("courts")
-      .update({ label: label.data, is_active: f.get(`active-${id}`) === "on" })
+      .update({ label: label.data, is_active: f.get(`active-${id}`) === "on", description: desc.data || null })
       .eq("id", id).eq("club_id", ctx.staff.club.id);
     if (error) return bad(error.code === "23505" ? "Dos canchas no pueden llamarse igual." : "No se pudo guardar. Intenta de nuevo.");
   }
@@ -138,6 +141,101 @@ export async function saveTemplates(_: SaveState, f: FormData): Promise<SaveStat
   }
   const { error } = await ctx.supabase.from("club_settings").update({ whatsapp_templates: out, updated_at: new Date().toISOString() }).eq("club_id", ctx.staff.club.id);
   if (error) return bad("No se pudo guardar. Intenta de nuevo.");
+  refresh();
+  return OK;
+}
+
+// ─── Club y Arena: equipo, clases y torneos ─────────────────────────────────
+const money = z.number().int().min(0).max(10_000_00);
+
+export async function saveEquipment(_: SaveState, f: FormData): Promise<SaveState> {
+  const ctx = await owner();
+  if (!ctx) return bad("Solo el propietario puede cambiar la configuración.");
+  const club = ctx.staff.club.id;
+  for (const id of f.getAll("itemId").map(String)) {
+    const p = z.object({ id: z.string().uuid(), name: z.string().trim().min(1).max(60), price: money, stock: z.number().int().min(0).max(500) })
+      .safeParse({ id, name: f.get(`name-${id}`), price: pesos(f.get(`price-${id}`)), stock: Number(f.get(`stock-${id}`)) });
+    if (!p.success) return bad("Revisa el nombre, el precio y las piezas de cada artículo.");
+    const { error } = await ctx.supabase.from("equipment_items")
+      .update({ name: p.data.name, price_cents: p.data.price, stock: p.data.stock, is_active: f.get(`active-${id}`) === "on" })
+      .eq("id", id).eq("club_id", club);
+    if (error) return bad("No se pudo guardar. Intenta de nuevo.");
+  }
+  const newName = String(f.get("new-name") ?? "").trim();
+  if (newName) {
+    const p = z.object({ name: z.string().min(1).max(60), price: money, stock: z.number().int().min(0).max(500) })
+      .safeParse({ name: newName, price: pesos(f.get("new-price")), stock: Number(f.get("new-stock")) });
+    if (!p.success) return bad("Revisa el artículo nuevo.");
+    const { error } = await ctx.supabase.from("equipment_items").insert({ club_id: club, name: p.data.name, price_cents: p.data.price, stock: p.data.stock });
+    if (error) return bad("No se pudo agregar el artículo.");
+  }
+  refresh();
+  return OK;
+}
+
+export async function saveClasses(_: SaveState, f: FormData): Promise<SaveState> {
+  const ctx = await owner();
+  if (!ctx) return bad("Solo el propietario puede cambiar la configuración.");
+  const club = ctx.staff.club.id;
+  for (const id of f.getAll("classId").map(String)) {
+    const p = z.object({ id: z.string().uuid(), capacity: z.number().int().min(1).max(16), price: money })
+      .safeParse({ id, capacity: Number(f.get(`cap-${id}`)), price: pesos(f.get(`price-${id}`)) });
+    if (!p.success) return bad("Revisa el cupo (1 a 16) y el precio de cada clase.");
+    const { error } = await ctx.supabase.from("classes")
+      .update({ capacity: p.data.capacity, price_cents: p.data.price, is_active: f.get(`active-${id}`) === "on" })
+      .eq("id", id).eq("club_id", club);
+    if (error) return bad("No se pudo guardar. Intenta de nuevo.");
+  }
+  const title = String(f.get("new-title") ?? "").trim();
+  if (title) {
+    const p = z.object({
+      title: z.string().min(2).max(60), coach: z.string().trim().min(2).max(60), level: z.string().trim().max(40),
+      weekday: z.number().int().min(0).max(6), at: time, minutes: z.number().int().min(30).max(180),
+      capacity: z.number().int().min(1).max(16), price: money, court: z.union([z.literal(""), z.string().uuid()]), venue: z.string().uuid(),
+    }).safeParse({
+      title, coach: f.get("new-coach"), level: f.get("new-level") ?? "", weekday: Number(f.get("new-weekday")), at: f.get("new-at"),
+      minutes: Number(f.get("new-minutes")), capacity: Number(f.get("new-capacity")), price: pesos(f.get("new-price")),
+      court: f.get("new-court") ?? "", venue: f.get("venueId"),
+    });
+    if (!p.success) return bad("Revisa la clase nueva: profesor, día, hora, duración, cupo y precio.");
+    const d = p.data;
+    const { error } = await ctx.supabase.from("classes").insert({
+      club_id: club, venue_id: d.venue, court_id: d.court || null, title: d.title, coach: d.coach, level: d.level || null,
+      weekday: d.weekday, starts_at: d.at, duration_minutes: d.minutes, capacity: d.capacity, price_cents: d.price,
+    });
+    if (error) return bad("No se pudo agregar la clase.");
+  }
+  refresh();
+  return OK;
+}
+
+export async function saveTournaments(_: SaveState, f: FormData): Promise<SaveState> {
+  const ctx = await owner();
+  if (!ctx) return bad("Solo el propietario puede cambiar la configuración.");
+  const club = ctx.staff.club.id;
+  for (const id of f.getAll("tournamentId").map(String)) {
+    if (!z.string().uuid().safeParse(id).success) return bad("No encontramos el torneo.");
+    const { error } = await ctx.supabase.from("tournaments").update({ registration_open: f.get(`open-${id}`) === "on" }).eq("id", id).eq("club_id", club);
+    if (error) return bad("No se pudo guardar. Intenta de nuevo.");
+  }
+  const name = String(f.get("new-name") ?? "").trim();
+  if (name) {
+    const cats = String(f.get("new-categories") ?? "").split(/[,\n]/).map((x) => x.trim()).filter(Boolean).map((x) => {
+      const m = x.match(/^(.{1,40}?)\s*[:=]\s*(\d{1,2})$/);
+      return m ? { name: m[1].trim(), capacity: Number(m[2]) } : { name: x.slice(0, 40), capacity: 16 };
+    });
+    const p = z.object({
+      name: z.string().min(3).max(80), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), entry: money, description: z.string().trim().max(300),
+      cats: z.array(z.object({ name: z.string().min(1).max(40), capacity: z.number().int().min(2).max(64) })).min(1).max(8),
+    }).safeParse({ name, date: f.get("new-date"), entry: pesos(f.get("new-entry")), description: f.get("new-description") ?? "", cats });
+    if (!p.success) return bad("Revisa el torneo nuevo: nombre, fecha, inscripción y al menos una categoría (por ejemplo «4.ª: 16»).");
+    const d = p.data;
+    const { data: t, error } = await ctx.supabase.from("tournaments")
+      .insert({ club_id: club, name: d.name, starts_on: d.date, entry_cents: d.entry, description: d.description || null }).select("id").single();
+    if (error || !t) return bad("No se pudo crear el torneo.");
+    const ins = await ctx.supabase.from("tournament_categories").insert(d.cats.map((c) => ({ club_id: club, tournament_id: t.id, name: c.name, capacity: c.capacity })));
+    if (ins.error) return bad(ins.error.code === "23505" ? "Dos categorías no pueden llamarse igual." : "No se pudieron crear las categorías.");
+  }
   refresh();
   return OK;
 }

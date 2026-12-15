@@ -25,6 +25,7 @@ type Booking = {
   player_name: string | null;
   player_phone: string | null;
   price_cents: number;
+  extras_cents?: number;
   deposit_cents: number | null;
   deposit_due_at: string | null;
   channel: "web" | "reception";
@@ -129,6 +130,7 @@ export function BookingSheet({ booking: b, timeZone, now, currentUserId, undoSec
       </div>
 
       <ul className="p-rows mt-2">
+        {(b.extras_cents ?? 0) > 0 && <li><span>Incluye equipo</span><b>{money(b.extras_cents ?? 0)}</b></li>}
         <li><span>Total</span><b>{money(b.price_cents)}</b></li>
         <li><span>Pagado</span><b>{money(paid)}</b></li>
         <li><span>Saldo</span><b>{money(balance)}</b></li>

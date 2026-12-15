@@ -20,7 +20,7 @@ $$;
 
 -- Anónimo: ve el catálogo público, no las reglas internas.
 set local role anon;
-select is((select count(*) from public.courts)::int, 6, 'anónimo ve las canchas de los clubes activos');
+select is((select count(*) from public.courts where club_id in ('00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000002'))::int, 6, 'anónimo ve las canchas de los clubes activos');
 select is((select count(*) from public.club_settings)::int, 0, 'anónimo no ve reglas internas');
 select is((select count(*) from public.club_members)::int, 0, 'anónimo no ve al personal');
 reset role;

@@ -16,6 +16,7 @@ import { AutoRefresh } from "@/components/auto-refresh";
 import { METHOD_LABEL } from "@/lib/labels";
 import { Occupancy, weekOf } from "./occupancy";
 import { Config } from "./config";
+import { ClassesPanel, TournamentsPanel } from "./activities";
 
 export const metadata: Metadata = { title: "Panel del club", robots: { index: false, follow: false } };
 
@@ -34,7 +35,13 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
   const staff = await requireStaff();
   const tz = staff.club.timezone;
   const sp = await searchParams;
-  const tab = sp.t === "caja" ? "caja" : sp.t === "ocupacion" ? "ocupacion" : sp.t === "config" ? "config" : "agenda";
+  const plan = staff.club.plan;
+  const hasClasses = plan !== "directa";
+  const hasTournaments = plan === "arena";
+  const tab =
+    sp.t === "caja" ? "caja" : sp.t === "ocupacion" ? "ocupacion" : sp.t === "config" ? "config"
+    : sp.t === "clases" && hasClasses ? "clases" : sp.t === "torneo" && hasTournaments ? "torneo" : "agenda";
+  const noDayNav = tab === "config" || tab === "clases" || tab === "torneo";
   const tq = tab === "agenda" ? "" : `t=${tab}&`;
   const date = typeof sp.d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.d) ? sp.d : todayIn(tz);
   const { start, end } = zonedDayRange(date, tz);
@@ -49,7 +56,7 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
     supabase.from("opening_hours").select("opens_at, closes_at").eq("club_id", staff.club.id).eq("weekday", weekday),
     supabase
       .from("bookings")
-      .select("id, court_id, folio, status, payment_status, starts_at, ends_at, player_name, player_phone, price_cents, deposit_cents, deposit_due_at, hold_expires_at, channel, created_at, status_reason, payments(id, kind, method, amount_cents, reverses_payment_id, reason, created_at, created_by)")
+      .select("id, court_id, folio, status, payment_status, starts_at, ends_at, player_name, player_phone, price_cents, extras_cents, deposit_cents, deposit_due_at, hold_expires_at, channel, created_at, status_reason, payments(id, kind, method, amount_cents, reverses_payment_id, reason, created_at, created_by)")
       .eq("club_id", staff.club.id)
       .lt("starts_at", end)
       .gt("ends_at", start)
@@ -92,11 +99,13 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
       {/* PC: barra lateral. Celular y iPad: encabezado y pestañas arriba. */}
       <aside className="p-side" aria-label="Menú del panel">
         <div className="p-logo"><Ball color="#d4f53c" line="#0d1114" /><b>Panel del club</b></div>
-        <p className="p-muted mt-1 text-sm">{staff.club.name}</p>
+        <p className="p-muted mt-1 text-sm">{staff.club.name} · plan {plan === "directa" ? "Directa" : plan === "club" ? "Club" : "Arena"}</p>
         <nav className="mt-6 grid gap-1" role="tablist" aria-orientation="vertical">
           <Link role="tab" aria-selected={tab === "agenda"} href={`/panel?d=${date}`} className="p-side-link"><Icon d="M4 5h16v15H4zM4 10h16M9 3v4M15 3v4" />Agenda</Link>
           <Link role="tab" aria-selected={tab === "caja"} href={`/panel?t=caja&d=${date}`} className="p-side-link"><Icon d="M3 7h18v12H3zM3 11h18M7 15h4" />Caja</Link>
           <Link role="tab" aria-selected={tab === "ocupacion"} href={`/panel?t=ocupacion&d=${date}`} className="p-side-link"><Icon d="M4 20V10M10 20V4M16 20v-7M22 20H2" />Ocupación</Link>
+          {hasClasses && <Link role="tab" aria-selected={tab === "clases"} href="/panel?t=clases" className="p-side-link"><Icon d="M12 3l9 5-9 5-9-5 9-5zM7 10.5V16c3 2 7 2 10 0v-5.5" />Clases</Link>}
+          {hasTournaments && <Link role="tab" aria-selected={tab === "torneo"} href="/panel?t=torneo" className="p-side-link"><Icon d="M8 4h8v4a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 12v5M8 20h8" />Torneo</Link>}
           <Link role="tab" aria-selected={tab === "config"} href="/panel?t=config" className="p-side-link"><Icon d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4" />Configuración</Link>
         </nav>
         <div className="mt-auto grid gap-2">
@@ -116,11 +125,13 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
         <Link role="tab" aria-selected={tab === "agenda"} href={`/panel?d=${date}`}>Agenda</Link>
         <Link role="tab" aria-selected={tab === "caja"} href={`/panel?t=caja&d=${date}`}>Caja</Link>
         <Link role="tab" aria-selected={tab === "ocupacion"} href={`/panel?t=ocupacion&d=${date}`}>Ocupación</Link>
+        {hasClasses && <Link role="tab" aria-selected={tab === "clases"} href="/panel?t=clases">Clases</Link>}
+        {hasTournaments && <Link role="tab" aria-selected={tab === "torneo"} href="/panel?t=torneo">Torneo</Link>}
         <Link role="tab" aria-selected={tab === "config"} href="/panel?t=config">Ajustes</Link>
       </nav>
 
       <main className="p-main">
-        {tab === "config" ? <h1 className="p-title my-4">Configuración del club</h1> : (
+        {noDayNav ? <h1 className="p-title my-4">{tab === "config" ? "Configuración del club" : tab === "clases" ? "Clases" : "Torneo"}</h1> : (
         <div className="my-4 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Link href={`/panel?${tq}d=${shift(tab === "ocupacion" ? -7 : -1)}`} className="mp grid place-items-center" aria-label="Día anterior">‹</Link>
@@ -165,7 +176,11 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
             undoSeconds={settings?.undo_seconds ?? 30}
           />
         ) : tab === "config" ? (
-          <Config clubId={staff.club.id} isOwner={staff.role === "owner"} />
+          <Config clubId={staff.club.id} isOwner={staff.role === "owner"} plan={plan} />
+        ) : tab === "clases" ? (
+          <ClassesPanel clubId={staff.club.id} timeZone={tz} />
+        ) : tab === "torneo" ? (
+          <TournamentsPanel clubId={staff.club.id} />
         ) : tab === "ocupacion" ? (
           <Occupancy clubId={staff.club.id} timeZone={tz} date={date} />
         ) : (

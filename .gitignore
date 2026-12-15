@@ -41,3 +41,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 /public/maqueta.html
+
+# Clubes reales: su configuración y contraseñas no se suben (repositorio público)
+/clubs/*
+!/clubs/ejemplo.json

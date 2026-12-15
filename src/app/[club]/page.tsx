@@ -5,6 +5,7 @@ import { io } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
 import { nextDays } from "@/lib/format";
 import { BookingFlow } from "./booking-flow";
+import { PlanFlow } from "./plan-flow";
 
 export const metadata: Metadata = { title: "Reserva tu cancha" };
 
@@ -20,24 +21,69 @@ async function ClubBooking({ params }: { params: PageProps<"/[club]">["params"] 
   const { club: slug } = await params;
   if (!/^[a-z0-9-]{1,60}$/.test(slug)) notFound();
 
-  const { data } = await createPublicClient().rpc("get_public_club", { p_slug: slug });
+  const supabase = createPublicClient();
+  const { data } = await supabase.rpc("get_public_club", { p_slug: slug });
   const club = data?.[0];
   if (!club) notFound();
   await io(); // Los días disponibles dependen de la fecha actual.
+  const days = nextDays(club.timezone, 7);
 
-  // Directa con una sede. Varias sedes llegan con Club y Arena.
+  // La experiencia depende del plan del club (D-18): mismo sistema, otra manera de elegir.
+  if (club.plan === "directa") {
+    return (
+      <BookingFlow
+        club={{
+          name: club.name,
+          color: club.primary_color ?? "#0d6b48",
+          timeZone: club.timezone,
+          city: club.city,
+          venueId: club.venue_id,
+          durations: club.allowed_durations_minutes,
+          cancellationPolicy: club.cancellation_policy,
+        }}
+        days={days}
+      />
+    );
+  }
+
+  const [{ data: courts }, { data: classes }, { data: sessions }, tournamentsRes, boardRes] = await Promise.all([
+    supabase.from("courts").select("id, label, is_covered, description, assign_order").eq("venue_id", club.venue_id).eq("is_active", true).order("assign_order").order("label"),
+    supabase.from("classes").select("id, title, coach, level, duration_minutes, price_cents, court_id, weekday, starts_at").eq("club_id", club.club_id).eq("is_active", true).order("weekday").order("starts_at"),
+    supabase.rpc("class_sessions", { p_club_id: club.club_id, p_days: 14 }),
+    club.plan === "arena"
+      ? supabase.from("tournaments").select("id, name, starts_on, description, entry_cents").eq("club_id", club.club_id).eq("registration_open", true).order("starts_on")
+      : Promise.resolve({ data: [] as { id: string; name: string; starts_on: string; description: string | null; entry_cents: number }[] }),
+    club.plan === "arena" ? supabase.rpc("tournament_board", { p_club_id: club.club_id }) : Promise.resolve({ data: [] as { tournament_id: string; category_id: string; category: string; capacity: number; taken: number }[] }),
+  ]);
+  const courtLabel = new Map((courts ?? []).map((c) => [c.id, c.label]));
+  const board = boardRes.data ?? [];
+
   return (
-    <BookingFlow
+    <PlanFlow
+      variant={club.plan}
       club={{
         name: club.name,
-        color: club.primary_color ?? "#0d6b48",
+        color: club.primary_color ?? "#1d3fb0",
+        accent: club.accent_color ?? "#5cc8f2",
+        tagline: club.tagline,
         timeZone: club.timezone,
         city: club.city,
         venueId: club.venue_id,
         durations: club.allowed_durations_minutes,
         cancellationPolicy: club.cancellation_policy,
+        deposit: { mode: club.deposit_mode, fixedCents: club.deposit_fixed_cents, percent: club.deposit_percent },
       }}
-      days={nextDays(club.timezone, 7)}
+      days={days}
+      courts={(courts ?? []).map((c) => ({ id: c.id, label: c.label, covered: c.is_covered, description: c.description }))}
+      classes={(classes ?? []).map((k) => ({
+        id: k.id, title: k.title, coach: k.coach, level: k.level, minutes: k.duration_minutes, priceCents: k.price_cents,
+        courtLabel: k.court_id ? courtLabel.get(k.court_id) ?? null : null,
+      }))}
+      sessions={(sessions ?? []).map((s) => ({ classId: s.class_id, date: s.session_date, startsAt: s.starts_at, spotsLeft: s.spots_left }))}
+      tournaments={(tournamentsRes.data ?? []).map((t) => ({
+        id: t.id, name: t.name, startsOn: t.starts_on, description: t.description, entryCents: t.entry_cents,
+        categories: board.filter((b) => b.tournament_id === t.id).map((b) => ({ id: b.category_id, name: b.category, capacity: b.capacity, taken: b.taken })),
+      }))}
     />
   );
 }

@@ -2,16 +2,20 @@
 
 import { useActionState, useState } from "react";
 import { fillTemplate, TEMPLATE_LABEL, type TemplateKey } from "@/lib/whatsapp";
-import { saveClub, saveCourts, saveHours, saveRates, saveRules, saveTemplates, type SaveState } from "./config-actions";
+import { saveClasses, saveClub, saveCourts, saveEquipment, saveHours, saveRates, saveRules, saveTemplates, saveTournaments, type SaveState } from "./config-actions";
 
 type Props = {
   readOnly: boolean;
-  club: { name: string; city: string; color: string; whatsapp: string };
+  club: { name: string; city: string; color: string; accent: string; tagline: string; whatsapp: string };
+  plan: "directa" | "club" | "arena";
+  equipment: { id: string; name: string; price: number; stock: number; active: boolean }[];
+  classes: { id: string; title: string; coach: string; weekday: number; at: string; minutes: number; capacity: number; price: number; active: boolean }[];
+  tournaments: { id: string; name: string; date: string; open: boolean; categories: string }[];
   rules: { durations: number[]; holdWeb: number; holdReception: number; deadline: number; mode: string; fixed: number; percent: number; transfer: string; policy: string };
   venueId: string;
   hours: { weekday: number; from: string; to: string }[];
   rates: { id: string; name: string; weekdays: number[]; from: string; to: string; minutes: number; price: number }[];
-  courts: { id: string; label: string; is_active: boolean }[];
+  courts: { id: string; label: string; is_active: boolean; description: string | null }[];
   templates: Record<TemplateKey, string>;
 };
 
@@ -56,7 +60,10 @@ export function ConfigForms(p: Props) {
     <div className="p-cfg-wrap">
       <nav className="p-cfg-nav" aria-label="Secciones">
         <a href="#club">Club</a><a href="#reservas">Reservas y anticipo</a><a href="#horario">Horario</a>
-        <a href="#tarifas">Tarifas</a><a href="#canchas">Canchas</a><a href="#textos">Textos de WhatsApp</a>
+        <a href="#tarifas">Tarifas</a><a href="#canchas">Canchas</a>
+        {p.plan !== "directa" && <><a href="#equipo">Equipo</a><a href="#clases">Clases</a></>}
+        {p.plan === "arena" && <a href="#torneos">Torneos</a>}
+        <a href="#textos">Textos de WhatsApp</a>
       </nav>
       <div className="grid gap-5">
         {p.readOnly && <p className="p-note">Solo el propietario puede cambiar la configuración. Aquí ves cómo está hoy.</p>}
@@ -65,7 +72,11 @@ export function ConfigForms(p: Props) {
           <div className="p-cfg-2">
             <Field label="Nombre"><input name="name" className="p-in" defaultValue={p.club.name} onChange={(e) => setName(e.target.value)} required /></Field>
             <Field label="Ciudad"><input name="city" className="p-in" defaultValue={p.club.city} placeholder="Mérida, Yuc." /></Field>
-            <Field label="WhatsApp del club" hint="10 dígitos. Aquí llegan los comprobantes."><input name="whatsapp" className="p-in" inputMode="tel" defaultValue={p.club.whatsapp} required /></Field>
+            <Field label="WhatsApp del club" hint="10 dígitos. Aquí llegan los comprobantes."><input name="whatsapp" className="p-in" inputMode="tel" defaultValue={p.club.whatsapp} /></Field>
+            <Field label="Frase de la portada" hint="Aparece en Club y Arena."><input name="tagline" className="p-in" maxLength={120} defaultValue={p.club.tagline} /></Field>
+            <Field label="Color de acento" hint="Detalles, luces del mapa y botones de Arena.">
+              <span className="flex items-center gap-2"><input type="color" name="accent" defaultValue={p.club.accent} className="p-color" /></span>
+            </Field>
             <Field label="Color de la marca">
               <span className="flex items-center gap-2">
                 <input type="color" name="color" value={color} onChange={(e) => setColor(e.target.value)} className="p-color" />
@@ -139,11 +150,86 @@ export function ConfigForms(p: Props) {
               <li key={c.id}>
                 <input type="hidden" name="courtId" value={c.id} />
                 <Field label="Nombre"><input name={`label-${c.id}`} className="p-in w-28" defaultValue={c.label} /></Field>
+                <Field label="Ficha (techada, ubicación…)"><input name={`desc-${c.id}`} className="p-in" maxLength={160} defaultValue={c.description ?? ""} /></Field>
                 <label className="p-chk"><input type="checkbox" name={`active-${c.id}`} defaultChecked={c.is_active} />Disponible</label>
               </li>
             ))}
           </ul>
         </Section>
+
+        {p.plan !== "directa" && (
+          <Section id="equipo" title="Equipo" hint="Lo que el jugador puede rentar al reservar. Las piezas se apartan por horario: nadie renta una pala que ya está en otra cancha." action={saveEquipment} readOnly={p.readOnly}>
+            <ul className="p-courts">
+              {p.equipment.map((i) => (
+                <li key={i.id}>
+                  <input type="hidden" name="itemId" value={i.id} />
+                  <Field label="Artículo"><input name={`name-${i.id}`} className="p-in" defaultValue={i.name} required /></Field>
+                  <Field label="Precio ($)"><input name={`price-${i.id}`} className="p-in w-24" inputMode="decimal" defaultValue={i.price} /></Field>
+                  <Field label="Piezas"><input name={`stock-${i.id}`} className="p-in w-20" type="number" min={0} max={500} defaultValue={i.stock} /></Field>
+                  <label className="p-chk"><input type="checkbox" name={`active-${i.id}`} defaultChecked={i.active} />Se renta</label>
+                </li>
+              ))}
+              <li className="p-new">
+                <Field label="Artículo nuevo"><input name="new-name" className="p-in" placeholder="Ej. Pala de carbono" /></Field>
+                <Field label="Precio ($)"><input name="new-price" className="p-in w-24" inputMode="decimal" placeholder="80" /></Field>
+                <Field label="Piezas"><input name="new-stock" className="p-in w-20" type="number" min={0} max={500} placeholder="4" /></Field>
+              </li>
+            </ul>
+          </Section>
+        )}
+
+        {p.plan !== "directa" && (
+          <Section id="clases" title="Clases" hint="Clases semanales con profesor. Los jugadores apartan su lugar desde la página del club." action={saveClasses} readOnly={p.readOnly}>
+            <input type="hidden" name="venueId" value={p.venueId} />
+            <ul className="p-courts">
+              {p.classes.map((k) => (
+                <li key={k.id}>
+                  <input type="hidden" name="classId" value={k.id} />
+                  <span className="p-cls"><b>{k.title}</b><small>{DAYS[WD.indexOf(k.weekday)]} {k.at} · {k.minutes} min · {k.coach}</small></span>
+                  <Field label="Cupo"><input name={`cap-${k.id}`} className="p-in w-20" type="number" min={1} max={16} defaultValue={k.capacity} /></Field>
+                  <Field label="Precio ($)"><input name={`price-${k.id}`} className="p-in w-24" inputMode="decimal" defaultValue={k.price} /></Field>
+                  <label className="p-chk"><input type="checkbox" name={`active-${k.id}`} defaultChecked={k.active} />Publicada</label>
+                </li>
+              ))}
+            </ul>
+            <div className="p-new p-cfg-2">
+              <Field label="Clase nueva"><input name="new-title" className="p-in" placeholder="Ej. Iniciación" /></Field>
+              <Field label="Profesor"><input name="new-coach" className="p-in" /></Field>
+              <Field label="Nivel o nota"><input name="new-level" className="p-in" placeholder="Principiantes · pala incluida" /></Field>
+              <Field label="Día">
+                <select name="new-weekday" className="p-in" defaultValue="2">{WD.map((d, i) => <option key={d} value={d}>{DAYS[i]}</option>)}</select>
+              </Field>
+              <Field label="Hora"><input name="new-at" className="p-in" type="time" defaultValue="18:00" /></Field>
+              <Field label="Duración (min)"><input name="new-minutes" className="p-in" type="number" min={30} max={180} step={15} defaultValue={60} /></Field>
+              <Field label="Cupo"><input name="new-capacity" className="p-in" type="number" min={1} max={16} defaultValue={4} /></Field>
+              <Field label="Precio ($)"><input name="new-price" className="p-in" inputMode="decimal" defaultValue={250} /></Field>
+              <Field label="Cancha">
+                <select name="new-court" className="p-in" defaultValue=""><option value="">Sin cancha fija</option>{p.courts.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select>
+              </Field>
+            </div>
+          </Section>
+        )}
+
+        {p.plan === "arena" && (
+          <Section id="torneos" title="Torneos" hint="Torneos por parejas con categoría y cupo. La inscripción se paga en recepción." action={saveTournaments} readOnly={p.readOnly}>
+            <ul className="p-courts">
+              {p.tournaments.map((t) => (
+                <li key={t.id}>
+                  <input type="hidden" name="tournamentId" value={t.id} />
+                  <span className="p-cls"><b>{t.name}</b><small>{t.date} · {t.categories}</small></span>
+                  <label className="p-chk"><input type="checkbox" name={`open-${t.id}`} defaultChecked={t.open} />Inscripciones abiertas</label>
+                </li>
+              ))}
+            </ul>
+            <div className="p-new p-cfg-2">
+              <Field label="Torneo nuevo"><input name="new-name" className="p-in" placeholder="Ej. Torneo de primavera" /></Field>
+              <Field label="Fecha"><input name="new-date" className="p-in" type="date" /></Field>
+              <Field label="Inscripción por pareja ($)"><input name="new-entry" className="p-in" inputMode="decimal" defaultValue={900} /></Field>
+              <Field label="Categorías y cupo" hint="Separadas por coma, por ejemplo «4.ª: 16, 5.ª: 16, Mixta: 12»."><input name="new-categories" className="p-in" /></Field>
+              <Field label="Descripción"><input name="new-description" className="p-in" maxLength={300} /></Field>
+            </div>
+          </Section>
+        )}
 
         <Section id="textos" title="Textos de WhatsApp" hint="Borradores que recepción revisa y envía a mano. Usa {nombre}, {fecha}, {hora}, {folio}, {vence}, {anticipo} y {motivo}." action={saveTemplates} readOnly={p.readOnly}>
           {(Object.keys(tpl) as TemplateKey[]).map((k) => (

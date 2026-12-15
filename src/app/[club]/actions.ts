@@ -130,3 +130,111 @@ export async function submitBooking(input: {
 
   redirect(`/f/${data[0].public_token}`);
 }
+
+// ─── Club y Arena (anexo B) ─────────────────────────────────────────────────
+
+export type CourtSlot = { startsAt: string; courtId: string; isFree: boolean; priceCents: number | null };
+export type EquipmentOffer = { itemId: string; name: string; priceCents: number; free: number };
+
+export async function getCourtSlots(input: { venueId: string; date: string; duration: number }): Promise<Result<CourtSlot[]>> {
+  const p = z.object({ venueId: uuid, date: isoDate, duration }).safeParse(input);
+  if (!p.success) return fail(undefined);
+  const { data, error } = await createPublicClient().rpc("court_availability", {
+    p_venue_id: p.data.venueId,
+    p_date: p.data.date,
+    p_duration_minutes: p.data.duration,
+  });
+  if (error) return fail(error.message);
+  return { ok: true, data: data.map((s) => ({ startsAt: s.starts_at, courtId: s.court_id, isFree: s.is_free, priceCents: s.price_cents })) };
+}
+
+export async function holdChosenCourt(input: { venueId: string; courtId: string; startsAt: string; duration: number }): Promise<Result<Hold>> {
+  const p = z.object({ venueId: uuid, courtId: uuid, startsAt: z.string().datetime({ offset: true }), duration }).safeParse(input);
+  if (!p.success) return fail(undefined);
+  const { data, error } = await createPublicClient().rpc("create_hold", {
+    p_venue_id: p.data.venueId,
+    p_starts_at: p.data.startsAt,
+    p_duration_minutes: p.data.duration,
+    p_channel: "web",
+    p_court_id: p.data.courtId,
+  });
+  if (error || !data?.[0]) return fail(error?.message);
+  const h = data[0];
+  return { ok: true, data: { holdId: h.hold_id, holdToken: h.hold_token, courtLabel: h.court_label, priceCents: h.price_cents, secondsLeft: secondsUntil(h.expires_at) } };
+}
+
+export async function getHoldEquipment(input: { holdId: string; holdToken: string }): Promise<Result<EquipmentOffer[]>> {
+  const p = z.object({ holdId: uuid, holdToken: uuid }).safeParse(input);
+  if (!p.success) return fail(undefined);
+  const { data, error } = await createPublicClient().rpc("hold_equipment", { p_hold_id: p.data.holdId, p_hold_token: p.data.holdToken });
+  if (error) return fail(error.message);
+  return { ok: true, data: data.map((e) => ({ itemId: e.item_id, name: e.name, priceCents: e.price_cents, free: e.free })) };
+}
+
+const EXTRA_MESSAGES: Record<string, string> = {
+  equipment_unavailable: "Ya no quedan suficientes piezas de ese equipo para tu horario. Ajusta la cantidad.",
+  class_full: "Esa clase ya se llenó. Elige otra fecha.",
+  already_enrolled: "Ya tienes un lugar en esa clase con este WhatsApp.",
+  session_not_available: "Esa sesión ya no está disponible.",
+  category_full: "Esa categoría ya está llena.",
+  registration_closed: "Las inscripciones de este torneo ya cerraron.",
+};
+
+export async function submitBookingWithEquipment(input: {
+  holdId: string;
+  holdToken: string;
+  name: string;
+  phone: string;
+  acceptedPolicy: boolean;
+  items: { itemId: string; quantity: number }[];
+}): Promise<{ ok: false; error: string }> {
+  const p = z
+    .object({
+      holdId: uuid,
+      holdToken: uuid,
+      name: z.string().trim().min(2).max(80),
+      phone: z.string().max(20),
+      acceptedPolicy: z.literal(true),
+      items: z.array(z.object({ itemId: uuid, quantity: z.number().int().min(1).max(8) })).max(10),
+    })
+    .safeParse(input);
+  if (!p.success) return { ok: false, error: "Revisa tu nombre y acepta las condiciones." };
+  const phone = normalizeMxPhone(p.data.phone);
+  if (!phone) return { ok: false, error: "Escribe un celular de 10 dígitos." };
+
+  const { data, error } = await createPublicClient().rpc("submit_hold_with_equipment", {
+    p_hold_id: p.data.holdId,
+    p_hold_token: p.data.holdToken,
+    p_player_name: p.data.name,
+    p_player_phone: phone,
+    p_items: p.data.items.map((i) => ({ item_id: i.itemId, quantity: i.quantity })),
+  });
+  if (error || !data?.[0]) return { ok: false, error: (error && (EXTRA_MESSAGES[error.message] ?? MESSAGES[error.message])) || GENERIC };
+  redirect(`/f/${data[0].public_token}`);
+}
+
+export async function enrollInClass(input: { classId: string; date: string; name: string; phone: string }): Promise<Result<{ code: string }>> {
+  const p = z.object({ classId: uuid, date: isoDate, name: z.string().trim().min(2).max(80), phone: z.string().max(20) }).safeParse(input);
+  if (!p.success) return { ok: false, error: "Escribe tu nombre." };
+  const phone = normalizeMxPhone(p.data.phone);
+  if (!phone) return { ok: false, error: "Escribe un celular de 10 dígitos." };
+  const { data, error } = await createPublicClient().rpc("enroll_class", {
+    p_class_id: p.data.classId, p_session_date: p.data.date, p_player_name: p.data.name, p_player_phone: phone,
+  });
+  if (error || !data) return { ok: false, error: (error && EXTRA_MESSAGES[error.message]) || GENERIC };
+  return { ok: true, data: { code: data } };
+}
+
+export async function registerPair(input: { categoryId: string; player1: string; player2: string; phone: string }): Promise<Result<{ code: string }>> {
+  const p = z
+    .object({ categoryId: uuid, player1: z.string().trim().min(2).max(80), player2: z.string().trim().min(2).max(80), phone: z.string().max(20) })
+    .safeParse(input);
+  if (!p.success) return { ok: false, error: "Escribe el nombre de los dos jugadores." };
+  const phone = normalizeMxPhone(p.data.phone);
+  if (!phone) return { ok: false, error: "Escribe un celular de 10 dígitos." };
+  const { data, error } = await createPublicClient().rpc("register_pair", {
+    p_category_id: p.data.categoryId, p_player1: p.data.player1, p_player2: p.data.player2, p_contact_phone: phone,
+  });
+  if (error || !data) return { ok: false, error: (error && EXTRA_MESSAGES[error.message]) || GENERIC };
+  return { ok: true, data: { code: data } };
+}

@@ -47,9 +47,14 @@ async function Folio({ params }: { params: PageProps<"/f/[token]">["params"] }) 
   const { token } = await params;
   if (!UUID.test(token)) notFound();
 
-  const { data } = await createPublicClient().rpc("get_folio", { p_public_token: token });
+  const supabase = createPublicClient();
+  const [{ data }, { data: gear }] = await Promise.all([
+    supabase.rpc("get_folio", { p_public_token: token }),
+    supabase.rpc("get_folio_equipment", { p_public_token: token }),
+  ]);
   const b = data?.[0];
   if (!b) notFound();
+  const extras = (gear ?? []).reduce((t, g) => t + g.quantity * g.unit_price_cents, 0);
 
   const tz = b.timezone;
   const color = b.primary_color ?? "#0d6b48";
@@ -84,7 +89,10 @@ async function Folio({ params }: { params: PageProps<"/f/[token]">["params"] }) 
           <ul className="d-rows d-card">
             <li><span>{day}</span><b>{timeIn(b.starts_at, tz)} a {timeIn(b.ends_at, tz)}</b></li>
             <li><span>Cancha</span><b>{b.court_label}</b></li>
-            <li><span>Renta {minutes} min</span><b>{money(b.price_cents)}</b></li>
+            <li><span>Renta {minutes} min</span><b>{money(b.price_cents - extras)}</b></li>
+            {(gear ?? []).map((g) => (
+              <li key={g.name}><span>{g.name} × {g.quantity}</span><b>{money(g.quantity * g.unit_price_cents)}</b></li>
+            ))}
             <li><span>Total</span><b>{money(b.price_cents)} MXN</b></li>
             {deposit > 0 && <li><span>Anticipo</span><b>{money(deposit)}</b></li>}
             {b.paid_cents > 0 && <li><span>Pagado</span><b>{money(b.paid_cents)}</b></li>}
