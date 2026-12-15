@@ -329,3 +329,13 @@ body {
 .panel .p-legend .c-blk::before { background: repeating-linear-gradient(45deg, #1d1612 0 3px, #2a1d16 3px 6px); border-color: #ffc6a8; }
 .panel .p-side-link { display: flex !important; align-items: center; gap: 10px; }
 @media (min-width: 768px) { .panel .p-stats { grid-template-columns: repeat(5, 1fr); } }
+
+/* ─── Panel: ocupación de la semana (P62) ───────────────────────────────── */
+.panel .p-heat { display: grid; gap: 3px; }
+.panel .p-heat span { display: grid; place-items: center; min-height: 30px; border-radius: 6px; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.panel .p-heat .hd { font: italic 800 15px var(--font-condensed); text-transform: capitalize; min-height: 26px; }
+.panel .p-heat .hr { font-size: 11px; color: #7d898f; justify-items: start; }
+.panel .p-heat .off { background: repeating-linear-gradient(45deg, #12171a 0 5px, #161c20 5px 10px); }
+.panel .p-bar { display: block; width: 120px; height: 6px; border-radius: 3px; background: #222a2f; overflow: hidden; }
+.panel .p-bar em { display: block; height: 100%; background: #d4f53c; }
+@media (max-width: 480px) { .panel .p-heat span.on { font-size: 0; } }

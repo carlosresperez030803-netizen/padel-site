@@ -14,6 +14,7 @@ import { Notices } from "./notices";
 import { loadNotices } from "./notices-data";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { METHOD_LABEL } from "@/lib/labels";
+import { Occupancy, weekOf } from "./occupancy";
 
 export const metadata: Metadata = { title: "Panel del club", robots: { index: false, follow: false } };
 
@@ -32,7 +33,8 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
   const staff = await requireStaff();
   const tz = staff.club.timezone;
   const sp = await searchParams;
-  const tab = sp.t === "caja" ? "caja" : "agenda";
+  const tab = sp.t === "caja" ? "caja" : sp.t === "ocupacion" ? "ocupacion" : "agenda";
+  const tq = tab === "agenda" ? "" : `t=${tab}&`;
   const date = typeof sp.d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.d) ? sp.d : todayIn(tz);
   const { start, end } = zonedDayRange(date, tz);
   const supabase = await createClient();
@@ -93,6 +95,7 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
         <nav className="mt-6 grid gap-1" role="tablist" aria-orientation="vertical">
           <Link role="tab" aria-selected={tab === "agenda"} href={`/panel?d=${date}`} className="p-side-link"><Icon d="M4 5h16v15H4zM4 10h16M9 3v4M15 3v4" />Agenda</Link>
           <Link role="tab" aria-selected={tab === "caja"} href={`/panel?t=caja&d=${date}`} className="p-side-link"><Icon d="M3 7h18v12H3zM3 11h18M7 15h4" />Caja</Link>
+          <Link role="tab" aria-selected={tab === "ocupacion"} href={`/panel?t=ocupacion&d=${date}`} className="p-side-link"><Icon d="M4 20V10M10 20V4M16 20v-7M22 20H2" />Ocupación</Link>
         </nav>
         <div className="mt-auto grid gap-2">
           <span className="p-loc">{staff.role === "owner" ? "Propietario" : "Recepción"}</span>
@@ -110,17 +113,18 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
       <nav className="p-tabs lg:hidden" role="tablist">
         <Link role="tab" aria-selected={tab === "agenda"} href={`/panel?d=${date}`}>Agenda</Link>
         <Link role="tab" aria-selected={tab === "caja"} href={`/panel?t=caja&d=${date}`}>Caja</Link>
+        <Link role="tab" aria-selected={tab === "ocupacion"} href={`/panel?t=ocupacion&d=${date}`}>Ocupación</Link>
       </nav>
 
       <main className="p-main">
         <div className="my-4 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Link href={`/panel?${tab === "caja" ? "t=caja&" : ""}d=${shift(-1)}`} className="mp grid place-items-center" aria-label="Día anterior">‹</Link>
-            <h1 className="p-title">{dayTitle}</h1>
-            <Link href={`/panel?${tab === "caja" ? "t=caja&" : ""}d=${shift(1)}`} className="mp grid place-items-center" aria-label="Día siguiente">›</Link>
-            {!isToday && <Link href={`/panel${tab === "caja" ? "?t=caja" : ""}`} className="text-sm text-[#d4f53c] underline">Hoy</Link>}
+            <Link href={`/panel?${tq}d=${shift(tab === "ocupacion" ? -7 : -1)}`} className="mp grid place-items-center" aria-label="Día anterior">‹</Link>
+            <h1 className="p-title">{tab === "ocupacion" ? weekTitle(date) : dayTitle}</h1>
+            <Link href={`/panel?${tq}d=${shift(tab === "ocupacion" ? 7 : 1)}`} className="mp grid place-items-center" aria-label="Día siguiente">›</Link>
+            {!isToday && <Link href={`/panel${tab === "agenda" ? "" : `?t=${tab}`}`} className="text-sm text-[#d4f53c] underline">Hoy</Link>}
           </div>
-          <span className="p-muted shrink-0 text-[13px]">{active.length} reservas</span>
+          {tab !== "ocupacion" && <span className="p-muted shrink-0 text-[13px]">{active.length} reservas</span>}
         </div>
 
         {tab === "agenda" && <DayStats list={list} active={active} lines={(cash ?? []) as CashLine[]} courts={(courts ?? []).filter((c) => c.is_active).length} openHours={closes - dayOpens} />}
@@ -155,6 +159,8 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
             currentUserId={staff.userId}
             undoSeconds={settings?.undo_seconds ?? 30}
           />
+        ) : tab === "ocupacion" ? (
+          <Occupancy clubId={staff.club.id} timeZone={tz} date={date} />
         ) : (
           <Caja
             clubId={staff.club.id}
@@ -256,4 +262,10 @@ function DayStats({ list, active, lines, courts, openHours }: { list: AgendaBook
       <div className={waiting ? "warn" : undefined}><small>Esperando anticipo</small><b>{waiting}</b></div>
     </div>
   );
+}
+
+function weekTitle(date: string) {
+  const d = weekOf(date);
+  const f = (x: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("es-MX", { timeZone: "UTC", ...o }).format(new Date(`${x}T12:00:00Z`));
+  return `Semana del ${f(d[0], { day: "numeric" })} al ${f(d[6], { day: "numeric", month: "short" }).replace(".", "")}`;
 }
