@@ -536,3 +536,7 @@ body {
 .panel .p-new { border-top: 1px dashed #2a343a; padding-top: 12px; margin-top: 4px; }
 .panel .p-cls { display: grid; min-width: 180px; } .panel .p-cls small { color: #9aa6ab; font-size: 12.5px; }
 .panel select.p-in { appearance: auto; }
+.panel .p-courts li { flex-wrap: wrap; } .panel .p-courts li > .p-field { min-width: 0; flex: 1 1 140px; }
+.panel .p-cfg, .panel .p-cfg-wrap > div { min-width: 0; }
+.panel .p-courts .p-field > span { white-space: normal; }
+.panel .p-courts .p-field > .p-in:not([class*="w-"]) { width: 100%; min-width: 0; }

@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { money, timeIn } from "@/lib/format";
+import { capitalizeFirst, money, timeIn } from "@/lib/format";
 import { CancelEnrollmentButton, PaidToggle } from "./activity-buttons";
 
 const WEEKDAY = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
@@ -35,7 +35,7 @@ export async function ClassesPanel({ clubId, timeZone }: { clubId: string; timeZ
               const list = (enrolled ?? []).filter((e) => e.class_id === k.id && e.session_date === s.session_date);
               return (
                 <div key={s.session_date} className="p-act-s">
-                  <p><b className="capitalize">{day.format(new Date(s.starts_at))} · {timeIn(s.starts_at, timeZone)}</b><span>{list.length} de {k.capacity} lugares</span></p>
+                  <p><b>{capitalizeFirst(day.format(new Date(s.starts_at)).replace(",", ""))} · {timeIn(s.starts_at, timeZone)}</b><span>{list.length} de {k.capacity} lugares</span></p>
                   {list.length === 0 ? <small className="p-muted">Sin inscritos todavía.</small> : (
                     <ul>
                       {list.map((e) => (

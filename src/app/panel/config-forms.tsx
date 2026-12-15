@@ -150,7 +150,7 @@ export function ConfigForms(p: Props) {
               <li key={c.id}>
                 <input type="hidden" name="courtId" value={c.id} />
                 <Field label="Nombre"><input name={`label-${c.id}`} className="p-in w-28" defaultValue={c.label} /></Field>
-                <Field label="Ficha (techada, ubicación…)"><input name={`desc-${c.id}`} className="p-in" maxLength={160} defaultValue={c.description ?? ""} /></Field>
+                <Field label="Ficha"><input name={`desc-${c.id}`} className="p-in" maxLength={160} defaultValue={c.description ?? ""} /></Field>
                 <label className="p-chk"><input type="checkbox" name={`active-${c.id}`} defaultChecked={c.is_active} />Disponible</label>
               </li>
             ))}

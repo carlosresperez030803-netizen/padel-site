@@ -113,7 +113,8 @@ function CourtBooking({ variant, club, days, courts }: Parameters<typeof PlanFlo
   const tz = club.timeZone;
   const [day, setDay] = useState(days[0].date);
   const [duration, setDuration] = useState(club.durations.includes(90) ? 90 : club.durations[0]);
-  const [slots, setSlots] = useState<CourtSlot[] | null>(null);
+  // Los horarios se guardan con el día y la duración que los pidió: si no coinciden, se están cargando.
+  const [loaded, setLoaded] = useState<{ key: string; slots: CourtSlot[] } | null>(null);
   const [courtId, setCourtId] = useState<string | null>(arena ? null : courts[0]?.id ?? null);
   const [hour, setHour] = useState<string | null>(null);
   const [view, setView] = useState<"mapa" | "lista">("mapa");
@@ -135,10 +136,16 @@ function CourtBooking({ variant, club, days, courts }: Parameters<typeof PlanFlo
     holdRef.current = hold;
   }, [hold]);
 
+  const slotsKey = `${day}|${duration}`;
+  const slots = loaded?.key === slotsKey ? loaded.slots : null;
+  const lastKey = useRef(slotsKey);
+  // Sin transición: una petición por día y duración; la respuesta vieja se descarta.
   const loadSlots = useCallback(() => {
-    startTransition(async () => {
-      const r = await getCourtSlots({ venueId: club.venueId, date: day, duration });
-      if (r.ok) setSlots(r.data);
+    const key = `${day}|${duration}`;
+    lastKey.current = key;
+    getCourtSlots({ venueId: club.venueId, date: day, duration }).then((r) => {
+      if (lastKey.current !== key) return;
+      if (r.ok) setLoaded({ key, slots: r.data });
       else setError(r.error);
     });
   }, [club.venueId, day, duration]);
