@@ -289,10 +289,10 @@ body {
   .home .h-hero-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 40px; }
   .home .h-sec { padding: 72px 0; }
   .home .h-h2 { font-size: 36px; }
-    .home .h-steps li { padding: 64px 20px 22px; } .home .h-steps li::before { top: 20px; left: 20px; }
+  .home .h-steps { grid-template-columns: repeat(3, 1fr); }
+  .home .h-steps li { padding: 64px 20px 22px; } .home .h-steps li::before { top: 20px; left: 20px; }
   .home .h-org { padding: 80px 0; }
   .home .h-org-grid { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 48px; align-items: center; }
   .home .h-feats { grid-template-columns: repeat(2, 1fr); }
   .home .h-org-h { font-size: 56px; }
 }
-@media (min-width: 1100px) { @media (prefers-reduced-motion: reduce) { 
