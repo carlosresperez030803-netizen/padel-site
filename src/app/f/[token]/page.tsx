@@ -115,8 +115,11 @@ async function Folio({ params }: { params: PageProps<"/f/[token]">["params"] }) 
               Enviar comprobante por WhatsApp
             </a>
           )}
+          {["reserved", "confirmed", "in_review"].includes(b.status) && (
+            <a href={`/f/${token}/calendario`} className="d-wa mb-2">Agregar a mi calendario</a>
+          )}
           <ShareButton text={`Mi reserva en ${b.club_name}: ${day}, ${timeIn(b.starts_at, tz)}, cancha ${b.court_label}. Folio ${b.folio}.`} />
-          <p className="mt-3 text-[13px] opacity-70">Guarda esta página: el enlace es tu comprobante. Se actualiza sola cuando el club registra tu pago.</p>
+          <p className="mt-3 text-[13px] opacity-70">Guarda esta página: el enlace es tu comprobante y se actualiza sola cuando el club registra tu pago. El evento del calendario no cambia si la reserva cambia; aquí siempre ves lo vigente.</p>
           <Link href={`/${b.club_slug}`} className="mt-4 hidden min-h-12 w-full place-items-center rounded-xl bg-[#f0f3f1] font-extrabold text-[#0f2a1e] md:grid">
             Hacer otra reserva
           </Link>
