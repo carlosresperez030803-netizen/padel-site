@@ -3,9 +3,12 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createPublicClient } from "@/lib/supabase/public";
+import { createServiceClient } from "@/lib/supabase/service";
+import { allow, RATE_MESSAGE } from "@/lib/rate-limit";
 import { normalizeMxPhone } from "@/lib/format";
 
-// Pendiente para la auditoría: limitar por IP cuántas retenciones web se crean por minuto.
+// Lecturas (horarios, folio) usan la llave pública. Apartar, inscribirse y registrar pareja pasan por el
+// cliente del servidor después de contar las peticiones del visitante (auditoría: límite y bots).
 
 export type Slot = { startsAt: string; freeCourts: number; priceCents: number | null; depositCents: number | null };
 export type Hold = {
@@ -62,7 +65,9 @@ export async function holdCourt(input: { venueId: string; startsAt: string; dura
   const p = z.object({ venueId: uuid, startsAt: z.string().datetime({ offset: true }), duration }).safeParse(input);
   if (!p.success) return fail(undefined);
 
-  const { data, error } = await createPublicClient().rpc("create_hold", {
+  if (!(await allow("hold"))) return { ok: false, error: RATE_MESSAGE };
+
+  const { data, error } = await createServiceClient().rpc("create_hold", {
     p_venue_id: p.data.venueId,
     p_starts_at: p.data.startsAt,
     p_duration_minutes: p.data.duration,
@@ -85,7 +90,7 @@ export async function retryHold(input: { holdId: string; holdToken: string }): P
   const p = z.object({ holdId: uuid, holdToken: uuid }).safeParse(input);
   if (!p.success) return fail(undefined);
 
-  const { data, error } = await createPublicClient().rpc("retry_hold", {
+  const { data, error } = await createServiceClient().rpc("retry_hold", {
     p_hold_id: p.data.holdId,
     p_hold_token: p.data.holdToken,
   });
@@ -96,7 +101,7 @@ export async function retryHold(input: { holdId: string; holdToken: string }): P
 export async function releaseHold(input: { holdId: string; holdToken: string }): Promise<void> {
   const p = z.object({ holdId: uuid, holdToken: uuid }).safeParse(input);
   if (!p.success) return;
-  await createPublicClient().rpc("release_hold", { p_hold_id: p.data.holdId, p_hold_token: p.data.holdToken });
+  await createServiceClient().rpc("release_hold", { p_hold_id: p.data.holdId, p_hold_token: p.data.holdToken });
 }
 
 export async function submitBooking(input: {
@@ -120,7 +125,9 @@ export async function submitBooking(input: {
   const phone = normalizeMxPhone(p.data.phone);
   if (!phone) return { ok: false, error: "Escribe un celular de 10 dígitos." };
 
-  const { data, error } = await createPublicClient().rpc("submit_hold", {
+  if (!(await allow("submit"))) return { ok: false, error: RATE_MESSAGE };
+
+  const { data, error } = await createServiceClient().rpc("submit_hold", {
     p_hold_id: p.data.holdId,
     p_hold_token: p.data.holdToken,
     p_player_name: p.data.name,
@@ -151,7 +158,8 @@ export async function getCourtSlots(input: { venueId: string; date: string; dura
 export async function holdChosenCourt(input: { venueId: string; courtId: string; startsAt: string; duration: number }): Promise<Result<Hold>> {
   const p = z.object({ venueId: uuid, courtId: uuid, startsAt: z.string().datetime({ offset: true }), duration }).safeParse(input);
   if (!p.success) return fail(undefined);
-  const { data, error } = await createPublicClient().rpc("create_hold", {
+  if (!(await allow("hold"))) return { ok: false, error: RATE_MESSAGE };
+  const { data, error } = await createServiceClient().rpc("create_hold", {
     p_venue_id: p.data.venueId,
     p_starts_at: p.data.startsAt,
     p_duration_minutes: p.data.duration,
@@ -166,7 +174,7 @@ export async function holdChosenCourt(input: { venueId: string; courtId: string;
 export async function getHoldEquipment(input: { holdId: string; holdToken: string }): Promise<Result<EquipmentOffer[]>> {
   const p = z.object({ holdId: uuid, holdToken: uuid }).safeParse(input);
   if (!p.success) return fail(undefined);
-  const { data, error } = await createPublicClient().rpc("hold_equipment", { p_hold_id: p.data.holdId, p_hold_token: p.data.holdToken });
+  const { data, error } = await createServiceClient().rpc("hold_equipment", { p_hold_id: p.data.holdId, p_hold_token: p.data.holdToken });
   if (error) return fail(error.message);
   return { ok: true, data: data.map((e) => ({ itemId: e.item_id, name: e.name, priceCents: e.price_cents, free: e.free })) };
 }
@@ -202,7 +210,9 @@ export async function submitBookingWithEquipment(input: {
   const phone = normalizeMxPhone(p.data.phone);
   if (!phone) return { ok: false, error: "Escribe un celular de 10 dígitos." };
 
-  const { data, error } = await createPublicClient().rpc("submit_hold_with_equipment", {
+  if (!(await allow("submit"))) return { ok: false, error: RATE_MESSAGE };
+
+  const { data, error } = await createServiceClient().rpc("submit_hold_with_equipment", {
     p_hold_id: p.data.holdId,
     p_hold_token: p.data.holdToken,
     p_player_name: p.data.name,
@@ -218,7 +228,8 @@ export async function enrollInClass(input: { classId: string; date: string; name
   if (!p.success) return { ok: false, error: "Escribe tu nombre." };
   const phone = normalizeMxPhone(p.data.phone);
   if (!phone) return { ok: false, error: "Escribe un celular de 10 dígitos." };
-  const { data, error } = await createPublicClient().rpc("enroll_class", {
+  if (!(await allow("enroll"))) return { ok: false, error: RATE_MESSAGE };
+  const { data, error } = await createServiceClient().rpc("enroll_class", {
     p_class_id: p.data.classId, p_session_date: p.data.date, p_player_name: p.data.name, p_player_phone: phone,
   });
   if (error || !data) return { ok: false, error: (error && EXTRA_MESSAGES[error.message]) || GENERIC };
@@ -232,7 +243,8 @@ export async function registerPair(input: { categoryId: string; player1: string;
   if (!p.success) return { ok: false, error: "Escribe el nombre de los dos jugadores." };
   const phone = normalizeMxPhone(p.data.phone);
   if (!phone) return { ok: false, error: "Escribe un celular de 10 dígitos." };
-  const { data, error } = await createPublicClient().rpc("register_pair", {
+  if (!(await allow("pair"))) return { ok: false, error: RATE_MESSAGE };
+  const { data, error } = await createServiceClient().rpc("register_pair", {
     p_category_id: p.data.categoryId, p_player1: p.data.player1, p_player2: p.data.player2, p_contact_phone: phone,
   });
   if (error || !data) return { ok: false, error: (error && EXTRA_MESSAGES[error.message]) || GENERIC };

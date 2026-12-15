@@ -25,7 +25,7 @@ insert into public.club_members (club_id, user_id, role) values
 create temp table h as select * from public.create_hold('00000000-0000-4000-b000-000000000001', '2026-12-21 19:00-06', 90);
 create temp table f as select * from public.submit_hold((select hold_id from h), (select hold_token from h), 'Ana López', '+529991234567');
 create temp table ids (k text primary key, id uuid);
-grant all on h, f, ids to anon, authenticated;
+grant all on h, f, ids to anon, service_role, authenticated;
 insert into ids select 'booking', id from public.bookings where folio = (select folio from f);
 
 create function pg_temp.as_user(uid uuid) returns void language sql as $$

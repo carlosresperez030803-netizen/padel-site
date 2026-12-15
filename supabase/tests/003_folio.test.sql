@@ -6,9 +6,9 @@ select plan(14);
 create temp table h as
   select * from public.create_hold('00000000-0000-4000-b000-000000000001', '2026-12-21 19:00-06', 90);
 create temp table f (folio text, public_token uuid);
-grant all on h, f to anon;
+grant all on h, f to anon, service_role;
 
-set local role anon;
+set local role service_role; -- el servidor de la app, en nombre del jugador
 select is((select count(*) from public.get_public_club('ceiba-padel'))::int, 1, 'datos públicos del club por su enlace');
 select is((select name from public.get_public_club('no-existe')), null, 'club inexistente no devuelve nada');
 
@@ -37,8 +37,8 @@ reset role;
 create temp table h2 as
   select * from public.create_hold('00000000-0000-4000-b000-000000000001', '2026-12-21 19:00-06', 90);
 update public.bookings set hold_expires_at = now() - interval '1 second' where id = (select hold_id from h2);
-grant all on h2 to anon;
-set local role anon;
+grant all on h2 to anon, service_role;
+set local role service_role; -- el servidor de la app, en nombre del jugador
 select throws_ok(format('select * from public.submit_hold(%L, %L, %L, %L)', (select hold_id from h2), (select hold_token from h2), 'Luis', '+529991234568'),
   'P0001', 'hold_expired', 'una retención vencida no crea folio (P45)');
 reset role;

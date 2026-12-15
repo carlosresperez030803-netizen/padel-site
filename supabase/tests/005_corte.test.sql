@@ -25,12 +25,12 @@ insert into public.club_members (club_id, user_id, role) values
 -- y el día del corte es «hoy» en Mérida (now() es fijo dentro de la transacción).
 create temp table d as select (now() at time zone 'America/Merida')::date as today;
 create temp table ids (k text primary key, id uuid);
-grant all on d, ids to anon, authenticated;
+grant all on d, ids to anon, service_role, authenticated;
 
 -- Folio de $450 con anticipo de $150 (ejemplo de P68). Se aparta un día futuro.
 create temp table h as select * from public.create_hold('00000000-0000-4000-b000-000000000001', '2026-12-28 19:00-06', 90);
 create temp table f as select * from public.submit_hold((select hold_id from h), (select hold_token from h), 'Ana López', '+529991234567');
-grant all on h, f to anon, authenticated;
+grant all on h, f to anon, service_role, authenticated;
 insert into ids select 'booking', id from public.bookings where folio = (select folio from f);
 
 create function pg_temp.as_user(uid uuid) returns void language sql as $$
@@ -40,7 +40,7 @@ $$;
 -- Lo de hoy en Ceiba antes de esta prueba (otras pruebas o datos manuales del día).
 create temp table base as
   select method, deposit_cents, balance_cents from private.day_movements('00000000-0000-4000-a000-000000000001', (select today from d));
-grant all on base to anon, authenticated;
+grant all on base to anon, service_role, authenticated;
 create function pg_temp.day() returns table (method text, deposit bigint, balance bigint) language sql as $$
   select g.method::text, g.deposit_cents - b.deposit_cents, g.balance_cents - b.balance_cents
   from public.get_cash_day('00000000-0000-4000-a000-000000000001', (select today from d)) g

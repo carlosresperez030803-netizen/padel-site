@@ -17,10 +17,10 @@ create function pg_temp.as_user(uid uuid) returns void language sql as $$
 $$;
 create temp table ids (k text primary key, id uuid);
 create temp table v (k text primary key, t text);
-grant all on ids, v to anon, authenticated;
+grant all on ids, v to anon, service_role, authenticated;
 
 -- Ceiba en Directa: no hay disponibilidad por cancha ni equipo.
-set local role anon;
+set local role service_role; -- el servidor de la app, en nombre del jugador
 select throws_ok($$select * from public.court_availability('00000000-0000-4000-b000-000000000001', '2026-12-30', 90)$$,
   '42501', 'feature_not_in_plan', 'Directa no elige cancha');
 reset role;
@@ -41,8 +41,8 @@ select is((select stock from public.equipment_items where id = (select id from i
 
 -- En Directa, confirmar con equipo se rechaza.
 create temp table h0 as select * from public.create_hold('00000000-0000-4000-b000-000000000001', '2026-12-30 19:00-06', 90, 'web');
-grant all on h0 to anon, authenticated;
-set local role anon;
+grant all on h0 to anon, service_role, authenticated;
+set local role service_role; -- el servidor de la app, en nombre del jugador
 select throws_ok(format($$select * from public.submit_hold_with_equipment(%L, %L, 'Ana López', '+529991234567', %L)$$,
   (select hold_id from h0), (select hold_token from h0), json_build_array(json_build_object('item_id', (select id from ids where k = 'pala'), 'quantity', 1))::text),
   '42501', 'feature_not_in_plan', 'Directa no renta equipo');
@@ -52,14 +52,14 @@ select public.release_hold((select hold_id from h0), (select hold_token from h0)
 -- Ceiba sube a Club: elige cancha y renta equipo.
 update public.clubs set plan = 'club' where id = '00000000-0000-4000-a000-000000000001';
 insert into ids select 'c02', id from public.courts where club_id = '00000000-0000-4000-a000-000000000001' and label = '02';
-set local role anon;
+set local role service_role; -- el servidor de la app, en nombre del jugador
 select ok((select count(*) from public.court_availability('00000000-0000-4000-b000-000000000001', '2026-12-30', 90)) > 0,
   'Club ve disponibilidad por cancha');
 reset role;
 create temp table h1 as select * from public.create_hold('00000000-0000-4000-b000-000000000001', '2026-12-30 19:00-06', 90, 'web', (select id from ids where k = 'c02'));
-grant all on h1 to anon, authenticated;
+grant all on h1 to anon, service_role, authenticated;
 select is((select court_label from h1), '02', 'el jugador de Club aparta la cancha que eligió');
-set local role anon;
+set local role service_role; -- el servidor de la app, en nombre del jugador
 select is((select free from public.hold_equipment((select hold_id from h1), (select hold_token from h1))), 1, 'hay una pala libre');
 create temp table f1 as select * from public.submit_hold_with_equipment((select hold_id from h1), (select hold_token from h1), 'Ana López', '+529991234567',
   json_build_array(json_build_object('item_id', (select id from ids where k = 'pala'), 'quantity', 1))::jsonb);
@@ -72,8 +72,8 @@ select results_eq(format($$select name, quantity from public.get_folio_equipment
 
 -- Otra cancha a la misma hora: ya no queda pala.
 create temp table h2 as select * from public.create_hold('00000000-0000-4000-b000-000000000001', '2026-12-30 20:00-06', 60, 'web');
-grant all on h2 to anon, authenticated;
-set local role anon;
+grant all on h2 to anon, service_role, authenticated;
+set local role service_role; -- el servidor de la app, en nombre del jugador
 select is((select free from public.hold_equipment((select hold_id from h2), (select hold_token from h2))), 0, 'la pala está rentada en ese horario');
 select throws_ok(format($$select * from public.submit_hold_with_equipment(%L, %L, 'Luis Pech', '+529997654321', %L)$$,
   (select hold_id from h2), (select hold_token from h2), json_build_array(json_build_object('item_id', (select id from ids where k = 'pala'), 'quantity', 1))::text),
@@ -85,7 +85,7 @@ select is((select status::text from public.bookings where id = (select hold_id f
 insert into public.classes (club_id, venue_id, title, coach, weekday, starts_at, duration_minutes, capacity, price_cents)
 values ('00000000-0000-4000-a000-000000000001', '00000000-0000-4000-b000-000000000001', 'Iniciación', 'Karla', 3, '18:00', 60, 2, 25000);
 insert into ids select 'clase', id from public.classes where club_id = '00000000-0000-4000-a000-000000000001';
-set local role anon;
+set local role service_role; -- el servidor de la app, en nombre del jugador
 select ok((select count(*) from public.class_sessions('00000000-0000-4000-a000-000000000001', 14)) >= 1, 'hay sesiones próximas de la clase');
 insert into v select 'next', session_date::text from public.class_sessions('00000000-0000-4000-a000-000000000001', 14) order by starts_at limit 1;
 select ok(public.enroll_class((select id from ids where k = 'clase'), (select t::date from v where k = 'next'), 'Ana López', '+529991234567') like 'C%', 'Ana se inscribe');
@@ -95,6 +95,7 @@ select lives_ok(format($$select public.enroll_class(%L, %L, 'Luis Pech', '+52999
   'Luis toma el último lugar');
 select throws_ok(format($$select public.enroll_class(%L, %L, 'Sara Puc', '+529990001111')$$, (select id from ids where k = 'clase'), (select t from v where k = 'next')),
   'P0001', 'class_full', 'clase llena');
+set local role anon;
 select is((select count(*) from public.class_enrollments)::int, 0, 'anónimo no ve inscritos');
 reset role;
 
@@ -114,12 +115,12 @@ insert into public.tournaments (club_id, name, starts_on, entry_cents) values ('
 insert into public.tournament_categories (club_id, tournament_id, name, capacity)
   select club_id, id, '4.ª', 2 from public.tournaments where club_id = '00000000-0000-4000-a000-000000000001';
 insert into ids select 'cat', id from public.tournament_categories where club_id = '00000000-0000-4000-a000-000000000001';
-set local role anon;
+set local role service_role; -- el servidor de la app, en nombre del jugador
 select throws_ok(format($$select public.register_pair(%L, 'Ana', 'Marisol', '+529991234567')$$, (select id from ids where k = 'cat')),
   '42501', 'feature_not_in_plan', 'Club no inscribe parejas a torneos');
 reset role;
 update public.clubs set plan = 'arena' where id = '00000000-0000-4000-a000-000000000001';
-set local role anon;
+set local role service_role; -- el servidor de la app, en nombre del jugador
 select ok(public.register_pair((select id from ids where k = 'cat'), 'Ana López', 'Marisol Pérez', '+529991234567') like 'T%', 'Arena inscribe una pareja');
 select lives_ok(format($$select public.register_pair(%L, 'Luis Pech', 'Iván Sosa', '+529997654321')$$, (select id from ids where k = 'cat')), 'segunda pareja');
 select throws_ok(format($$select public.register_pair(%L, 'Sara Puc', 'Nora Balam', '+529990001111')$$, (select id from ids where k = 'cat')),

@@ -17,14 +17,14 @@ create function pg_temp.as_user(uid uuid) returns void language sql as $$
 $$;
 create temp table ids (k text primary key, id uuid);
 create temp table v (k text primary key, t text);
-grant all on ids, v to anon, authenticated;
+grant all on ids, v to anon, service_role, authenticated;
 
 -- Cancha 01 de Ceiba y una reserva confirmada el martes 29 de 19:00 a 20:30.
 insert into ids select 'c01', id from public.courts where club_id = '00000000-0000-4000-a000-000000000001' and label = '01';
 insert into ids select 'c02', id from public.courts where club_id = '00000000-0000-4000-a000-000000000001' and label = '02';
 create temp table h as select * from public.create_hold('00000000-0000-4000-b000-000000000001', '2026-12-29 19:00-06', 90, 'web');
 create temp table f as select * from public.submit_hold((select hold_id from h), (select hold_token from h), 'Ana López', '+529991234567');
-grant all on h, f to anon, authenticated;
+grant all on h, f to anon, service_role, authenticated;
 insert into ids select 'booking', id from public.bookings where folio = (select folio from f);
 select is((select court_id from public.bookings where id = (select id from ids where k = 'booking')), (select id from ids where k = 'c01'),
   'la reserva quedó en la cancha 01');
@@ -95,7 +95,7 @@ select is((select free_courts from public.available_slots('00000000-0000-4000-b0
 -- Vencimiento: un apartado cuyo plazo pasó queda «Vencida» al consultar disponibilidad.
 create temp table h2 as select * from public.create_hold('00000000-0000-4000-b000-000000000001', '2026-12-30 19:00-06', 90, 'web');
 create temp table f2 as select * from public.submit_hold((select hold_id from h2), (select hold_token from h2), 'Luis Canché', '+529991112233');
-grant all on h2, f2 to anon, authenticated;
+grant all on h2, f2 to anon, service_role, authenticated;
 update public.bookings set deposit_due_at = now() - interval '1 minute' where folio = (select folio from f2);
 select is((select free_courts from public.available_slots('00000000-0000-4000-b000-000000000001', '2026-12-30', 90)
            where starts_at = '2026-12-30 19:00-06'), 4, 'el apartado vencido libera la cancha');
