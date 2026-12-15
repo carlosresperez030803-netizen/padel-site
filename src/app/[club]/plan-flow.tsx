@@ -546,7 +546,7 @@ function Tournaments({ tournaments }: { tournaments: PlanTournament[] }) {
                 const full = k.taken >= k.capacity;
                 return (
                   <button key={k.id} type="button" disabled={full} aria-pressed={cat === k.id} onClick={() => { setCat(k.id); setDone(null); }}>
-                    <span><b>{k.name}</b><small>{full ? "Llena" : `${k.capacity - k.taken} lugares`} · {k.taken} de {k.capacity} parejas</small></span>
+                    <span><b>{k.name}</b><small>{full ? "Llena" : `${k.taken} de ${k.capacity} parejas`}</small></span>
                     <i><em style={{ width: `${Math.round((k.taken / k.capacity) * 100)}%` }} /></i>
                   </button>
                 );
