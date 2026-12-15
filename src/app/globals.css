@@ -306,3 +306,26 @@ body {
 .panel .p-seg button { min-height: 40px; border-radius: 9px; font-weight: 700; color: #9aa6ab; }
 .panel .p-seg button[aria-pressed=true] { background: #222c31; color: #f3f6f4; }
 .panel .p-new { border-color: #4b5a1e; }
+
+/* ─── Panel: resumen del día, hora actual, leyenda y menú ──────────────── */
+.panel .p-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 0 0 16px; }
+.panel .p-stats div { position: relative; padding: 10px 12px; border-radius: 14px; background: linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.02));
+  border: 1px solid rgba(255,255,255,.07); }
+.panel .p-stats small { display: block; font-size: 12px; color: #9aa6ab; } .panel .p-stats b { font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
+.panel .p-stats i { display: block; height: 4px; margin-top: 6px; border-radius: 2px; background: #222a2f; overflow: hidden; }
+.panel .p-stats em { display: block; height: 100%; background: #d4f53c; }
+.panel .p-stats .warn { border-color: rgba(224,184,74,.35); } .panel .p-stats .warn b { color: #e0b84a; }
+.panel .agt small { display: block; font: 500 11px var(--font-barlow); color: #7d898f; margin-top: -2px; }
+.panel .agt { height: 40px; } .panel .agh { margin-top: 40px; }
+.panel .ag-now { position: absolute; left: 36px; right: 0; height: 0; border-top: 2px solid #ff6b5a; z-index: 3; pointer-events: none; }
+.panel .ag-now span { position: absolute; left: -40px; top: -9px; font-size: 10.5px; font-weight: 700; color: #fff; background: #ff6b5a; border-radius: 4px; padding: 1px 4px; }
+.panel .p-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; list-style: none; margin: 12px 0 0; padding: 0; font-size: 12.5px; color: #aab4b8; }
+.panel .p-legend li { display: flex; align-items: center; gap: 6px; }
+.panel .p-legend li::before { content: ""; width: 12px; height: 12px; border-radius: 3px; border-left: 3px solid; }
+.panel .p-legend .c-conf::before { background: #1b323d; border-color: #5fb6d8; }
+.panel .p-legend .c-ant::before { background: #2b2617; border-color: #e0b84a; }
+.panel .p-legend .c-new::before { background: #2a3412; border-color: #d4f53c; }
+.panel .p-legend .c-hold::before { background: rgba(212,245,60,.06); border: 1px dashed #6f7d3a; }
+.panel .p-legend .c-blk::before { background: repeating-linear-gradient(45deg, #1d1612 0 3px, #2a1d16 3px 6px); border-color: #ffc6a8; }
+.panel .p-side-link { display: flex !important; align-items: center; gap: 10px; }
+@media (min-width: 768px) { .panel .p-stats { grid-template-columns: repeat(5, 1fr); } }

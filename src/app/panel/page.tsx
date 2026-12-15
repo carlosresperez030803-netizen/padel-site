@@ -91,8 +91,8 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
         <div className="p-logo"><Ball color="#d4f53c" line="#0d1114" /><b>Panel del club</b></div>
         <p className="p-muted mt-1 text-sm">{staff.club.name}</p>
         <nav className="mt-6 grid gap-1" role="tablist" aria-orientation="vertical">
-          <Link role="tab" aria-selected={tab === "agenda"} href={`/panel?d=${date}`} className="p-side-link">Agenda</Link>
-          <Link role="tab" aria-selected={tab === "caja"} href={`/panel?t=caja&d=${date}`} className="p-side-link">Caja</Link>
+          <Link role="tab" aria-selected={tab === "agenda"} href={`/panel?d=${date}`} className="p-side-link"><Icon d="M4 5h16v15H4zM4 10h16M9 3v4M15 3v4" />Agenda</Link>
+          <Link role="tab" aria-selected={tab === "caja"} href={`/panel?t=caja&d=${date}`} className="p-side-link"><Icon d="M3 7h18v12H3zM3 11h18M7 15h4" />Caja</Link>
         </nav>
         <div className="mt-auto grid gap-2">
           <span className="p-loc">{staff.role === "owner" ? "Propietario" : "Recepción"}</span>
@@ -123,8 +123,11 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
           <span className="p-muted shrink-0 text-[13px]">{active.length} reservas</span>
         </div>
 
+        {tab === "agenda" && <DayStats list={list} active={active} lines={(cash ?? []) as CashLine[]} courts={(courts ?? []).filter((c) => c.is_active).length} openHours={closes - dayOpens} />}
+
         {tab === "agenda" ? (
           <AgendaGrid
+            isToday={isToday}
             reception={{
               venueId: courts?.[0]?.venue_id ?? "",
               durations: settings?.allowed_durations_minutes ?? [60, 90],
@@ -225,5 +228,32 @@ function Caja({ clubId, date, canClose, bookings, lines, closed }: {
       </div>
       </div>
     </>
+  );
+}
+
+function Icon({ d }: { d: string }) {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  );
+}
+
+// Lo que recepción quiere saber de un vistazo al abrir el día.
+function DayStats({ list, active, lines, courts, openHours }: { list: AgendaBooking[]; active: AgendaBooking[]; lines: CashLine[]; courts: number; openHours: number }) {
+  const booked = active.reduce((h, b) => h + (Date.parse(b.ends_at) - Date.parse(b.starts_at)) / 3_600_000, 0);
+  const capacity = courts * Math.max(1, openHours);
+  const pct = capacity > 0 ? Math.min(100, Math.round((booked / capacity) * 100)) : 0;
+  const cobrado = lines.reduce((s, l) => s + l.expected_cents, 0);
+  const porCobrar = active.reduce((s, b) => s + Math.max(0, b.price_cents - b.payments.reduce((t, p) => t + p.amount_cents, 0)), 0);
+  const waiting = list.filter((b) => b.status === "reserved").length;
+  return (
+    <div className="p-stats">
+      <div><small>Reservas</small><b>{active.length}</b></div>
+      <div><small>Ocupación</small><b>{pct}%</b><i><em style={{ width: `${pct}%` }} /></i></div>
+      <div><small>Cobrado hoy</small><b>{money(cobrado)}</b></div>
+      <div><small>Por cobrar</small><b>{money(porCobrar)}</b></div>
+      <div className={waiting ? "warn" : undefined}><small>Esperando anticipo</small><b>{waiting}</b></div>
+    </div>
   );
 }

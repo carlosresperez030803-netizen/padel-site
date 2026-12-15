@@ -28,7 +28,8 @@ export type AgendaBooking = {
 
 const PX = 52; // alto de una hora, como en la maqueta
 
-export function AgendaGrid({ aside, reception, courts, bookings, timeZone, dayStart, dayEnd, opens, closes, fullDayHref, currentUserId, undoSeconds }: {
+export function AgendaGrid({ isToday, aside, reception, courts, bookings, timeZone, dayStart, dayEnd, opens, closes, fullDayHref, currentUserId, undoSeconds }: {
+  isToday: boolean;
   aside: React.ReactNode;
   reception: { venueId: string; durations: number[]; granularity: number; utcOffset: string; date: string; clubName: string };
   courts: { id: string; label: string; is_active: boolean }[];
@@ -81,6 +82,11 @@ export function AgendaGrid({ aside, reception, courts, bookings, timeZone, daySt
     <div className="p-agenda">
       <div className="min-w-0">
       <div className="agw" style={{ gridTemplateColumns: `40px repeat(${courts.length}, minmax(0, 1fr))` }}>
+        {isToday && now > 0 && (() => {
+          const h = hourOf(new Date(now).toISOString());
+          if (h < opens || h > closes) return null;
+          return <div className="ag-now" style={{ top: 40 + 3 + (h - opens) * PX }} aria-hidden="true"><span>{timeIn(new Date(now).toISOString(), timeZone)}</span></div>;
+        })()}
         <div className="agh">
           {hours.map((h) => (
             <span key={h} style={{ top: (h - opens) * PX }}>{String(h).padStart(2, "0")}:00</span>
@@ -88,7 +94,11 @@ export function AgendaGrid({ aside, reception, courts, bookings, timeZone, daySt
         </div>
         {courts.map((c) => (
           <div key={c.id} className={c.is_active ? "" : "mt"}>
-            <div className="agt">{c.label}</div>
+            <div className="agt">{c.label}<small>{(() => {
+              const h = visible.filter((b) => b.court_id === c.id && !["blocked", "hold"].includes(b.status))
+                .reduce((n, b) => n + (Date.parse(b.ends_at) - Date.parse(b.starts_at)) / 3_600_000, 0);
+              return c.is_active ? (h ? `${h % 1 ? h.toFixed(1) : h} h` : "libre") : "cerrada";
+            })()}</small></div>
             <div className={`agb ${c.is_active ? "pick" : ""}`} style={{ height: (closes - opens) * PX }}
               onClick={c.is_active ? (e) => pickSlot(e, c) : undefined}>
               {draft?.courtId === c.id && (() => {
@@ -140,10 +150,14 @@ export function AgendaGrid({ aside, reception, courts, bookings, timeZone, daySt
         ))}
       </div>
       {fullDayHref && <a href={fullDayHref} className="mt-2 inline-block text-sm text-[#d4f53c] underline">Ver desde la apertura</a>}
-      <p className="p-muted mt-3 text-[13px]">
-        Toca un espacio libre para apartar por teléfono o mostrador, una reserva para cobrar o cancelar, y una cancha cerrada para reabrirla. <span className="text-[#e0b84a]">ANTICIPO</span>: esperando anticipo ·{" "}
-        <span className="text-[#d4f53c]">NUEVA</span>: llegó por la web en la última hora · Retenida: alguien está capturando.
-      </p>
+      <ul className="p-legend" aria-label="Qué significa cada color">
+        <li className="c-conf">Confirmada</li>
+        <li className="c-ant">Esperando anticipo</li>
+        <li className="c-new">Nueva por la web</li>
+        <li className="c-hold">Retenida</li>
+        <li className="c-blk">Cancha cerrada</li>
+      </ul>
+      <p className="p-muted mt-2 text-[13px]">Toca un espacio libre para apartar por teléfono o mostrador, una reserva para cobrar o cancelar, y una cancha cerrada para reabrirla.</p>
 
       {(current || draft) && <div className="h-80 lg:hidden" aria-hidden="true" />}
       </div>
