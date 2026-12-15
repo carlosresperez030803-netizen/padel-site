@@ -296,3 +296,13 @@ body {
   .home .h-feats { grid-template-columns: repeat(2, 1fr); }
   .home .h-org-h { font-size: 56px; }
 }
+
+/* ─── Panel: reserva por teléfono o mostrador (P66) ─────────────────────── */
+.panel .agb.pick { cursor: copy; }
+.panel .agb.pick:hover { background-image: linear-gradient(rgba(212,245,60,.035), rgba(212,245,60,.035)); }
+.panel .blk.ghost { pointer-events: none; border: 1.5px dashed #d4f53c; background: rgba(212,245,60,.08); color: #d4f53c; }
+.panel .p-kick { font-size: 12px; font-weight: 700; color: #d4f53c; margin: 0 0 2px; }
+.panel .p-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: #0d1114; border: 1px solid #2a343a; }
+.panel .p-seg button { min-height: 40px; border-radius: 9px; font-weight: 700; color: #9aa6ab; }
+.panel .p-seg button[aria-pressed=true] { background: #222c31; color: #f3f6f4; }
+.panel .p-new { border-color: #4b5a1e; }

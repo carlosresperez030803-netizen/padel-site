@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { timeIn } from "@/lib/format";
 import { BookingSheet, type Payment } from "./booking-sheet";
 import { BlockSheet } from "./block-sheet";
+import { NewBookingSheet, type Draft } from "./new-booking-sheet";
 
 export type AgendaBooking = {
   id: string;
@@ -27,8 +28,9 @@ export type AgendaBooking = {
 
 const PX = 52; // alto de una hora, como en la maqueta
 
-export function AgendaGrid({ aside, courts, bookings, timeZone, dayStart, dayEnd, opens, closes, fullDayHref, currentUserId, undoSeconds }: {
+export function AgendaGrid({ aside, reception, courts, bookings, timeZone, dayStart, dayEnd, opens, closes, fullDayHref, currentUserId, undoSeconds }: {
   aside: React.ReactNode;
+  reception: { venueId: string; durations: number[]; granularity: number; utcOffset: string; date: string; clubName: string };
   courts: { id: string; label: string; is_active: boolean }[];
   bookings: AgendaBooking[];
   timeZone: string;
@@ -41,6 +43,7 @@ export function AgendaGrid({ aside, courts, bookings, timeZone, dayStart, dayEnd
   undoSeconds: number;
 }) {
   const [selected, setSelected] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
   // El reloj se lee solo en el navegador.
   const [now, setNow] = useState(0);
   useEffect(() => {
@@ -60,6 +63,20 @@ export function AgendaGrid({ aside, courts, bookings, timeZone, dayStart, dayEnd
   );
   const current = visible.find((b) => b.id === selected) ?? null;
 
+  // P66 · Tocar un espacio libre abre la captura con esa cancha y esa hora.
+  function pickSlot(e: React.MouseEvent<HTMLDivElement>, court: { id: string; label: string }) {
+    if (e.target !== e.currentTarget) return;
+    const y = e.clientY - e.currentTarget.getBoundingClientRect().top;
+    const step = reception.granularity / 60;
+    const h = opens + Math.floor(y / PX / step) * step;
+    const hh = String(Math.floor(h)).padStart(2, "0");
+    const mm = String(Math.round((h % 1) * 60)).padStart(2, "0");
+    const startsAt = `${reception.date}T${hh}:${mm}:00${reception.utcOffset}`;
+    if (now > 0 && Date.parse(startsAt) <= now) return;
+    setSelected(null);
+    setDraft({ courtId: court.id, courtLabel: court.label, startsAt });
+  }
+
   return (
     <div className="p-agenda">
       <div className="min-w-0">
@@ -72,7 +89,12 @@ export function AgendaGrid({ aside, courts, bookings, timeZone, dayStart, dayEnd
         {courts.map((c) => (
           <div key={c.id} className={c.is_active ? "" : "mt"}>
             <div className="agt">{c.label}</div>
-            <div className="agb" style={{ height: (closes - opens) * PX }}>
+            <div className={`agb ${c.is_active ? "pick" : ""}`} style={{ height: (closes - opens) * PX }}
+              onClick={c.is_active ? (e) => pickSlot(e, c) : undefined}>
+              {draft?.courtId === c.id && (() => {
+                const s = hourOf(draft.startsAt);
+                return <span className="blk ghost" style={{ top: (s - opens) * PX, height: PX - 3 }} aria-hidden="true"><b>Nueva</b><small>{timeIn(draft.startsAt, timeZone)}</small></span>;
+              })()}
               {!c.is_active && <span className="mtx">Mantenimiento</span>}
               {visible
                 .filter((b) => b.court_id === c.id)
@@ -102,7 +124,7 @@ export function AgendaGrid({ aside, courts, bookings, timeZone, dayStart, dayEnd
                     <button
                       key={b.id}
                       type="button"
-                      onClick={() => setSelected(b.status === "hold" ? null : b.id)}
+                      onClick={() => { setDraft(null); setSelected(b.status === "hold" ? null : b.id); }}
                       className={`blk ${kind} ${selected === b.id ? "sel" : ""}`}
                       style={{ top: (s - opens) * PX, height: Math.max(18, (e - s) * PX - 3) }}
                       aria-label={b.status === "blocked" ? `Cancha cerrada: ${b.status_reason}` : b.status === "hold" ? `En retención, ${timeIn(b.starts_at, timeZone)}` : `${b.player_name}, ${timeIn(b.starts_at, timeZone)}`}
@@ -119,15 +141,23 @@ export function AgendaGrid({ aside, courts, bookings, timeZone, dayStart, dayEnd
       </div>
       {fullDayHref && <a href={fullDayHref} className="mt-2 inline-block text-sm text-[#d4f53c] underline">Ver desde la apertura</a>}
       <p className="p-muted mt-3 text-[13px]">
-        Toca una reserva para cobrar o cancelar, y una cancha cerrada para reabrirla. <span className="text-[#e0b84a]">ANTICIPO</span>: esperando anticipo ·{" "}
+        Toca un espacio libre para apartar por teléfono o mostrador, una reserva para cobrar o cancelar, y una cancha cerrada para reabrirla. <span className="text-[#e0b84a]">ANTICIPO</span>: esperando anticipo ·{" "}
         <span className="text-[#d4f53c]">NUEVA</span>: llegó por la web en la última hora · Retenida: alguien está capturando.
       </p>
 
-      {current && <div className="h-80 lg:hidden" aria-hidden="true" />}
+      {(current || draft) && <div className="h-80 lg:hidden" aria-hidden="true" />}
       </div>
 
       {/* Celular y iPad: avisos arriba y ficha flotante abajo. PC: columna derecha. */}
       <div className="p-agenda-side">
+      {draft && !current && (
+        <div className="p-sheet-wrap">
+          <div className="mx-auto max-w-3xl">
+            <NewBookingSheet key={draft.courtId + draft.startsAt} draft={draft} venueId={reception.venueId} durations={reception.durations}
+              timeZone={timeZone} clubName={reception.clubName} onClose={() => setDraft(null)} />
+          </div>
+        </div>
+      )}
       {current && (
         <div className="p-sheet-wrap">
           <div className="mx-auto max-w-3xl">

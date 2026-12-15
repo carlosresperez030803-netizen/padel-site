@@ -42,7 +42,7 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
 
   // RLS limita todo al club del usuario; el filtro por club_id solo acota la consulta.
   const [{ data: courts }, { data: hours }, { data: bookings }, { data: settings }, { data: cash }, { data: close }] = await Promise.all([
-    supabase.from("courts").select("id, label, is_active").eq("club_id", staff.club.id).order("assign_order"),
+    supabase.from("courts").select("id, label, is_active, venue_id").eq("club_id", staff.club.id).order("assign_order"),
     supabase.from("opening_hours").select("opens_at, closes_at").eq("club_id", staff.club.id).eq("weekday", weekday),
     supabase
       .from("bookings")
@@ -52,7 +52,7 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
       .gt("ends_at", start)
       .not("status", "in", "(released,expired,cancelled)")
       .order("starts_at"),
-    supabase.from("club_settings").select("undo_seconds, whatsapp_templates").eq("club_id", staff.club.id).single(),
+    supabase.from("club_settings").select("undo_seconds, whatsapp_templates, slot_granularity_minutes, allowed_durations_minutes").eq("club_id", staff.club.id).single(),
     supabase.rpc("get_cash_day", { p_club_id: staff.club.id, p_date: date }),
     supabase.from("cash_closes").select("closed_at, note").eq("club_id", staff.club.id).eq("business_date", date).maybeSingle(),
   ]);
@@ -125,6 +125,14 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
 
         {tab === "agenda" ? (
           <AgendaGrid
+            reception={{
+              venueId: courts?.[0]?.venue_id ?? "",
+              durations: settings?.allowed_durations_minutes ?? [60, 90],
+              granularity: settings?.slot_granularity_minutes ?? 30,
+              utcOffset: utcOffsetOn(date, tz),
+              date,
+              clubName: staff.club.name,
+            }}
             aside={
               <>
                 <Notices groups={notices} />
