@@ -339,3 +339,48 @@ body {
 .panel .p-bar { display: block; width: 120px; height: 6px; border-radius: 3px; background: #222a2f; overflow: hidden; }
 .panel .p-bar em { display: block; height: 100%; background: #d4f53c; }
 @media (max-width: 480px) { .panel .p-heat span.on { font-size: 0; } }
+
+/* ─── Panel: configuración del club ─────────────────────────────────────── */
+.panel .p-cfg-wrap { display: grid; gap: 16px; }
+.panel .p-cfg-nav { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.panel .p-cfg-nav a { flex: none; padding: 7px 12px; border-radius: 999px; border: 1px solid #2a343a; font-size: 13px; color: #cfd6d9; }
+.panel .p-cfg-nav a:hover { border-color: #d4f53c; color: #d4f53c; }
+.panel .p-cfg { scroll-margin-top: 70px; background: #11171b; border: 1px solid #222c31; border-radius: 18px; padding: 18px; }
+.panel .p-cfg header { margin-bottom: 14px; } .panel .p-cfg h2 { font: italic 800 22px var(--font-condensed); text-transform: uppercase; margin: 0; }
+.panel .p-cfg header p { color: #9aa6ab; font-size: 14px; margin: 2px 0 0; }
+.panel .p-cfg-save { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid #222a2f; }
+.panel .p-cfg-save .ok { color: #d4f53c; font-weight: 700; } .panel .p-cfg-save .err { color: #ffc6a8; }
+.panel .p-cfg-save .p-cta { min-width: 140px; }
+.panel .p-field { display: grid; gap: 5px; } .panel .p-field > span { font-size: 13px; font-weight: 700; color: #cfd6d9; }
+.panel .p-field small { font-size: 12px; color: #7d898f; } .panel .p-field textarea { resize: vertical; font: inherit; font-size: 15px; }
+.panel .p-cfg-2, .panel .p-cfg-3 { display: grid; gap: 12px; }
+.panel .p-chk { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid #2a343a; font-size: 14px; }
+.panel .p-chk input { accent-color: #d4f53c; width: 17px; height: 17px; }
+.panel .p-seg-opt { position: relative; display: grid; place-items: center; min-height: 40px; border-radius: 9px; font-weight: 700; color: #9aa6ab; cursor: pointer; }
+.panel .p-seg-opt input { position: absolute; opacity: 0; pointer-events: none; }
+.panel .p-seg-opt:has(input:checked) { background: #222c31; color: #f3f6f4; }
+.panel .p-seg-opt:has(input:focus-visible) { outline: 2px solid #d4f53c; }
+.panel .p-color { width: 46px; height: 40px; border: 1px solid #3a464d; border-radius: 10px; background: none; padding: 2px; }
+.panel .p-preview { display: grid; gap: 2px; padding: 16px 18px; border-radius: 14px; color: #fff; }
+.panel .p-preview b { font-family: var(--font-manrope); font-size: 18px; } .panel .p-preview span { font-family: var(--font-manrope); font-size: 26px; font-weight: 800; letter-spacing: -.03em; }
+.panel .p-hours, .panel .p-rates, .panel .p-courts { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.panel .p-hours li { display: grid; grid-template-columns: 1fr auto auto auto; gap: 8px; align-items: center; }
+.panel .p-hours .p-chk { border: 0; padding: 0; }
+.panel .p-hours li:has(.p-chk input:not(:checked)) input[type=time] { opacity: .35; }
+.panel .p-rates li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid #222a2f; }
+.panel .p-rates li:first-child { border-top: 0; } .panel .p-rates small { display: block; color: #9aa6ab; font-size: 13px; }
+.panel .p-money { display: inline-flex; align-items: center; gap: 6px; color: #9aa6ab; }
+.panel .p-courts li { display: flex; align-items: end; gap: 12px; }
+.panel .p-tpl { display: grid; gap: 8px; }
+.panel .p-bubble { margin: 0; padding: 10px 12px; border-radius: 12px 12px 12px 4px; background: #1f3a2a; color: #e2f3e8; font-size: 14px; line-height: 1.4; max-width: 520px; }
+.panel .p-note { padding: 10px 12px; border-radius: 12px; background: #2b2617; color: #f0d68f; font-size: 14px; }
+.panel fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+@media (min-width: 768px) {
+  .panel .p-cfg-2 { grid-template-columns: 1fr 1fr; } .panel .p-cfg-3 { grid-template-columns: repeat(3, 1fr); }
+  .panel .p-tpl { grid-template-columns: 1fr 1fr; align-items: end; }
+}
+@media (min-width: 1024px) {
+  .panel .p-cfg-wrap { grid-template-columns: 200px minmax(0, 860px); align-items: start; }
+  .panel .p-cfg-nav { flex-direction: column; position: sticky; top: 16px; }
+  .panel .p-cfg-nav a { border: 0; border-radius: 10px; }
+}

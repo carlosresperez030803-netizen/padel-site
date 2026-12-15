@@ -15,6 +15,7 @@ import { loadNotices } from "./notices-data";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { METHOD_LABEL } from "@/lib/labels";
 import { Occupancy, weekOf } from "./occupancy";
+import { Config } from "./config";
 
 export const metadata: Metadata = { title: "Panel del club", robots: { index: false, follow: false } };
 
@@ -33,7 +34,7 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
   const staff = await requireStaff();
   const tz = staff.club.timezone;
   const sp = await searchParams;
-  const tab = sp.t === "caja" ? "caja" : sp.t === "ocupacion" ? "ocupacion" : "agenda";
+  const tab = sp.t === "caja" ? "caja" : sp.t === "ocupacion" ? "ocupacion" : sp.t === "config" ? "config" : "agenda";
   const tq = tab === "agenda" ? "" : `t=${tab}&`;
   const date = typeof sp.d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.d) ? sp.d : todayIn(tz);
   const { start, end } = zonedDayRange(date, tz);
@@ -96,6 +97,7 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
           <Link role="tab" aria-selected={tab === "agenda"} href={`/panel?d=${date}`} className="p-side-link"><Icon d="M4 5h16v15H4zM4 10h16M9 3v4M15 3v4" />Agenda</Link>
           <Link role="tab" aria-selected={tab === "caja"} href={`/panel?t=caja&d=${date}`} className="p-side-link"><Icon d="M3 7h18v12H3zM3 11h18M7 15h4" />Caja</Link>
           <Link role="tab" aria-selected={tab === "ocupacion"} href={`/panel?t=ocupacion&d=${date}`} className="p-side-link"><Icon d="M4 20V10M10 20V4M16 20v-7M22 20H2" />Ocupación</Link>
+          <Link role="tab" aria-selected={tab === "config"} href="/panel?t=config" className="p-side-link"><Icon d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4" />Configuración</Link>
         </nav>
         <div className="mt-auto grid gap-2">
           <span className="p-loc">{staff.role === "owner" ? "Propietario" : "Recepción"}</span>
@@ -114,9 +116,11 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
         <Link role="tab" aria-selected={tab === "agenda"} href={`/panel?d=${date}`}>Agenda</Link>
         <Link role="tab" aria-selected={tab === "caja"} href={`/panel?t=caja&d=${date}`}>Caja</Link>
         <Link role="tab" aria-selected={tab === "ocupacion"} href={`/panel?t=ocupacion&d=${date}`}>Ocupación</Link>
+        <Link role="tab" aria-selected={tab === "config"} href="/panel?t=config">Ajustes</Link>
       </nav>
 
       <main className="p-main">
+        {tab === "config" ? <h1 className="p-title my-4">Configuración del club</h1> : (
         <div className="my-4 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Link href={`/panel?${tq}d=${shift(tab === "ocupacion" ? -7 : -1)}`} className="mp grid place-items-center" aria-label="Día anterior">‹</Link>
@@ -126,6 +130,7 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
           </div>
           {tab !== "ocupacion" && <span className="p-muted shrink-0 text-[13px]">{active.length} reservas</span>}
         </div>
+        )}
 
         {tab === "agenda" && <DayStats list={list} active={active} lines={(cash ?? []) as CashLine[]} courts={(courts ?? []).filter((c) => c.is_active).length} openHours={closes - dayOpens} />}
 
@@ -159,6 +164,8 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
             currentUserId={staff.userId}
             undoSeconds={settings?.undo_seconds ?? 30}
           />
+        ) : tab === "config" ? (
+          <Config clubId={staff.club.id} isOwner={staff.role === "owner"} />
         ) : tab === "ocupacion" ? (
           <Occupancy clubId={staff.club.id} timeZone={tz} date={date} />
         ) : (
