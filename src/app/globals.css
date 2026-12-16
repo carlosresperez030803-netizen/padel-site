@@ -650,3 +650,25 @@ body {
 .plan .pl-my-past li span::first-letter { text-transform: uppercase; }
 .plan .pl-my-past small { color: var(--mut); white-space: nowrap; }
 @media (max-width: 420px) { .plan .pl-org-quiet { display: none; } }
+
+/* Promociones: página del club */
+.plan .pl-promos { list-style: none; margin: 0 18px 12px; padding: 0; display: grid; gap: 8px; }
+.plan .pl-promos li { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; padding: 10px 14px; border-radius: 14px; background: color-mix(in srgb, var(--accent) 16%, var(--card)); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+.plan .pl-promos b { grid-row: span 2; font: italic 800 24px/1 var(--font-barlow-condensed); }
+.plan .pl-promos span { font-weight: 800; font-size: 15px; }
+.plan .pl-promos small { color: var(--mut); font-size: 13px; }
+.plan .pl-code-row { display: flex; gap: 8px; }
+.plan .pl-code-row input { flex: 1; min-width: 0; text-transform: uppercase; }
+.plan .pl-code-row .pl-org { flex: none; cursor: pointer; font: inherit; font-weight: 700; color: inherit; }
+.plan .pl-code-on { margin: 0; font-weight: 700; }
+.plan .pl-code-err { display: block; margin-top: 6px; color: #9a3412; font-size: 13px; }
+.plan .pl-promo-row b { color: #15803d; }
+
+/* Promociones: panel */
+.panel .p-promo-form { display: grid; gap: 12px; }
+.panel .p-promo-form .p-seg { justify-self: start; }
+.panel .p-promo-off { display: grid; grid-template-columns: 1fr 92px; gap: 6px; }
+.panel .p-upper { text-transform: uppercase; }
+.panel .p-promo-days { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.panel .p-promo-days legend { font-size: 12px; font-weight: 700; margin-bottom: 6px; padding: 0; }
+.panel .p-promo-days label, .panel .p-promo-check { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; }

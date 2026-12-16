@@ -186,6 +186,11 @@ const EXTRA_MESSAGES: Record<string, string> = {
   session_not_available: "Esa sesión ya no está disponible.",
   category_full: "Esa categoría ya está llena.",
   registration_closed: "Las inscripciones de este torneo ya cerraron.",
+  promo_not_found: "Ese código no existe. Revísalo.",
+  promo_not_valid_for_date: "Ese código no aplica para la fecha que elegiste.",
+  promo_sold_out: "Ese código ya se agotó.",
+  promo_already_used: "Ya usaste ese código con este WhatsApp.",
+  feature_not_in_plan: "Este club no maneja códigos de promoción.",
 };
 
 export async function submitBookingWithEquipment(input: {
@@ -278,4 +283,19 @@ export async function requestFixedSlot(input: {
   });
   if (error || !data?.[0]) return { ok: false, error: (error && FIXED_MESSAGES[error.message]) || GENERIC };
   return { ok: true, data: { code: data[0].code, priceCents: data[0].price_cents } };
+}
+
+export type PromoApplied = { name: string | null; discountCents: number; priceCents: number; depositCents: number };
+
+/** Aplica (o quita, con código vacío) un código de promoción al apartado. */
+export async function applyPromoCode(input: { holdId: string; holdToken: string; code: string }): Promise<Result<PromoApplied>> {
+  const p = z.object({ holdId: uuid, holdToken: uuid, code: z.string().trim().max(20).regex(/^[A-Za-z0-9]*$/) }).safeParse(input);
+  if (!p.success) return { ok: false, error: "Escribe el código tal como te lo dieron: solo letras y números." };
+  if (!(await allow("promo"))) return { ok: false, error: RATE_MESSAGE };
+  const { data, error } = await createServiceClient().rpc("apply_promo_code", {
+    p_hold_id: p.data.holdId, p_hold_token: p.data.holdToken, p_code: p.data.code,
+  });
+  if (error || !data?.[0]) return { ok: false, error: (error && (EXTRA_MESSAGES[error.message] ?? MESSAGES[error.message])) || GENERIC };
+  const r = data[0];
+  return { ok: true, data: { name: r.name, discountCents: r.discount_cents, priceCents: r.price_cents, depositCents: r.deposit_cents } };
 }

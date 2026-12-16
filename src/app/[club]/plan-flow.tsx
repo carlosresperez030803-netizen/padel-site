@@ -10,6 +10,7 @@ import {
   holdChosenCourt,
   registerPair,
   requestFixedSlot,
+  applyPromoCode,
   releaseHold,
   retryHold,
   submitBookingWithEquipment,
@@ -34,6 +35,7 @@ export type PlanClub = {
   durations: number[];
   cancellationPolicy: string | null;
   deposit: { mode: "fixed" | "percent" | "none"; fixedCents: number | null; percent: number | null };
+  promoCodes?: boolean;
 };
 export type PlanCourt = { id: string; label: string; covered: boolean; description: string | null };
 export type PlanClass = { id: string; title: string; coach: string; level: string | null; minutes: number; priceCents: number; courtLabel: string | null };
@@ -42,6 +44,7 @@ export type PlanTournament = {
   id: string; name: string; startsOn: string; description: string | null; entryCents: number;
   categories: { id: string; name: string; capacity: number; taken: number }[];
 };
+export type PlanPromo = { name: string; percentOff: number | null; amountOffCents: number | null; weekdays: number[]; starts: string; ends: string; validUntil: string | null };
 export type PlanHours = { weekday: number; opens: string; closes: string };
 type Day = { date: string; weekday: string; day: number; month: string; long: string };
 
@@ -63,6 +66,7 @@ export function PlanFlow(props: {
   sessions: PlanSession[];
   tournaments: PlanTournament[];
   hours: PlanHours[];
+  promos: PlanPromo[];
 }) {
   const { variant, club, courts } = props;
   const arena = variant === "arena";
@@ -91,6 +95,7 @@ export function PlanFlow(props: {
             <span>{courts.length} canchas{courts.every((c) => c.covered) ? " techadas" : ""} · reserva, renta equipo y toma clases</span>
           </section>
         )}
+        <PromoBanner promos={props.promos} />
         <nav className="pl-tabs" role="tablist">
           {tabs.map(([k, n]) => (
             <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)}>{n}</button>
@@ -138,6 +143,10 @@ function CourtBooking({ variant, club, days, courts }: Parameters<typeof PlanFlo
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [accepted, setAccepted] = useState(false);
+  // El código vale para el apartado en que se aplicó; si la cancha se vuelve a apartar, hay que aplicarlo otra vez.
+  const [promo, setPromo] = useState<{ holdId: string; code: string; name: string | null; discountCents: number; priceCents: number } | null>(null);
+  const [promoCode, setPromoCode] = useState("");
+  const [promoMsg, setPromoMsg] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const retrying = useRef(false);
   const holdRef = useRef<Hold | null>(null);
@@ -251,14 +260,27 @@ function CourtBooking({ variant, club, days, courts }: Parameters<typeof PlanFlo
   const selectedDay = days.find((d) => d.date === day) ?? days[0];
   const court = courts.find((c) => c.id === (picked?.courtId ?? courtId));
   const extras = offers.reduce((t, o) => t + (qty[o.itemId] ?? 0) * o.priceCents, 0);
-  const rent = hold?.priceCents ?? 0;
+  const promoOn = hold && promo?.holdId === hold.holdId ? promo : null;
+  const rent = promoOn ? promoOn.priceCents : hold?.priceCents ?? 0;
+
+  function applyPromo(code: string) {
+    if (!hold) return;
+    setPromoMsg(null);
+    startTransition(async () => {
+      const r = await applyPromoCode({ holdId: hold.holdId, holdToken: hold.holdToken, code });
+      if (!r.ok) { setPromoMsg(r.error); return; }
+      setPromo(r.data.discountCents > 0 ? { holdId: hold.holdId, code: code.toUpperCase(), name: r.data.name, discountCents: r.data.discountCents, priceCents: r.data.priceCents } : null);
+      if (!code) setPromoCode("");
+    });
+  }
   const deposit = hold ? depositFor(club.deposit, rent) : 0;
 
   const summary = hold && picked && (
     <ul className="pl-rows">
       <li><span>{selectedDay.long}</span><b>{timeIn(picked.startsAt, tz)} a {endTime(picked.startsAt, duration, tz)}</b></li>
       <li><span>Cancha</span><b>{hold.courtLabel}</b></li>
-      <li><span>Renta {duration} min</span><b>{money(rent)}</b></li>
+      <li><span>Renta {duration} min</span><b>{money(rent + (promoOn?.discountCents ?? 0))}</b></li>
+      {promoOn && <li className="pl-promo-row"><span>Código {promoOn.code}</span><b>−{money(promoOn.discountCents)}</b></li>}
       {offers.filter((o) => qty[o.itemId]).map((o) => (
         <li key={o.itemId}><span>{o.name} × {qty[o.itemId]}</span><b>{money(o.priceCents * qty[o.itemId])}</b></li>
       ))}
@@ -425,6 +447,20 @@ function CourtBooking({ variant, club, days, courts }: Parameters<typeof PlanFlo
             {notice && <p className="pl-alert ok">{notice}</p>}
             <label className="pl-field"><span>Nombre</span><input required minLength={2} maxLength={80} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} /></label>
             <label className="pl-field"><span>WhatsApp</span><input required inputMode="tel" autoComplete="tel" placeholder="999 123 4567" value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
+            {club.promoCodes && (
+              <div className="pl-field pl-code">
+                <span>Código de promoción</span>
+                {promoOn ? (
+                  <p className="pl-code-on">{promoOn.code}{promoOn.name ? ` · ${promoOn.name}` : ""}: −{money(promoOn.discountCents)} <button type="button" className="pl-link" disabled={pending} onClick={() => applyPromo("")}>Quitar</button></p>
+                ) : (
+                  <div className="pl-code-row">
+                    <input value={promoCode} onChange={(e) => setPromoCode(e.target.value.replace(/[^A-Za-z0-9]/g, "").slice(0, 20))} placeholder="Opcional" autoCapitalize="characters" aria-label="Código de promoción" />
+                    <button type="button" className="pl-org" disabled={pending || !promoCode} onClick={() => applyPromo(promoCode)}>Aplicar</button>
+                  </div>
+                )}
+                {promoMsg && <small role="alert" className="pl-code-err">{promoMsg}</small>}
+              </div>
+            )}
             {summary && <div className="pl-card md:hidden">{summary}</div>}
             <label className="pl-check">
               <input type="checkbox" required checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
@@ -651,5 +687,30 @@ function FixedRequest({ club, hours }: { club: PlanClub; hours: PlanHours[] }) {
         )}
       </div>
     </main>
+  );
+}
+
+// ─── Promociones de horario (se muestran; el precio ya viene rebajado) ─────
+const DAY_SHORT = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+function daysLabel(w: number[]) {
+  const set = [...w].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
+  const key = set.join(",");
+  if (key === "1,2,3,4,5") return "Lunes a viernes";
+  if (key === "6,0") return "Sábado y domingo";
+  if (set.length === 7) return "Todos los días";
+  return set.map((d) => DAY_SHORT[d]).join(", ");
+}
+function PromoBanner({ promos }: { promos: PlanPromo[] }) {
+  if (!promos.length) return null;
+  return (
+    <ul className="pl-promos" aria-label="Promociones">
+      {promos.map((p, i) => (
+        <li key={i}>
+          <b>{p.percentOff ? `−${p.percentOff} %` : `−${money(p.amountOffCents ?? 0)}`}</b>
+          <span>{p.name}</span>
+          <small>{daysLabel(p.weekdays)}, de {p.starts} a {p.ends}. Ya incluido en el precio.</small>
+        </li>
+      ))}
+    </ul>
   );
 }
