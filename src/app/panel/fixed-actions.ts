@@ -48,7 +48,7 @@ export async function decideFixedSlot(input: { id: string; approve: boolean; cou
     p_id: p.data.id, p_approve: p.data.approve, p_court_id: p.data.courtId ?? undefined, p_reason: p.data.reason || undefined,
   });
   if (error || !data?.[0]) return { ok: false, message: msg(error) };
-  refresh();
+  // Sin refrescar aquí: la tarjeta se queda para enviar el WhatsApp; el panel se actualiza al cerrarla.
   const conflicts = data[0].conflicts ?? [];
   return { ok: true, message: p.data.approve ? `Aprobado en la cancha ${data[0].court_label}.` : "Solicitud rechazada.", conflicts, court: data[0].court_label };
 }

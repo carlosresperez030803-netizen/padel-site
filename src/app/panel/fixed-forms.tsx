@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useActionState, useState, useTransition } from "react";
 import { waLink } from "@/lib/whatsapp";
 import { createFixedSlot, decideFixedSlot, setFixedSlotStatus, type FixedResult } from "./fixed-actions";
@@ -41,6 +42,7 @@ export function FixedRequest({ id, title, detail, courts, wa }: {
 }) {
   const approveText = (court: string) => waLink(wa.phone, `Hola ${wa.first}, tu turno fijo en ${wa.club} quedó confirmado: cada ${wa.when} en la cancha ${court}. Cualquier cambio, escríbenos por aquí.`);
   const rejectText = waLink(wa.phone, `Hola ${wa.first}, no tenemos libre el turno fijo de cada ${wa.when}. ¿Te acomoda otro horario?`);
+  const router = useRouter();
   const [court, setCourt] = useState("");
   const [result, setResult] = useState<FixedResult | null>(null);
   const [pending, start] = useTransition();
@@ -49,7 +51,10 @@ export function FixedRequest({ id, title, detail, courts, wa }: {
       <div className="p-act-s">
         <p><b>{title}</b><span>{result.message}</span></p>
         <Conflicts dates={result.conflicts} />
-        <a className="mp p-fx-wa" target="_blank" rel="noreferrer" href={result.court ? approveText(result.court) : rejectText}>Avisar por WhatsApp</a>
+        <div className="p-fx-actions">
+          <a className="p-cta p-fx-wa" target="_blank" rel="noreferrer" href={result.court ? approveText(result.court) : rejectText}>Avisar por WhatsApp</a>
+          <button type="button" className="mp" onClick={() => router.refresh()}>Listo</button>
+        </div>
       </div>
     );
   }
