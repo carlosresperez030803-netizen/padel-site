@@ -47,7 +47,7 @@ async function ClubBooking({ params }: { params: PageProps<"/[club]">["params"] 
     );
   }
 
-  const [{ data: courts }, { data: classes }, { data: sessions }, tournamentsRes, boardRes] = await Promise.all([
+  const [{ data: courts }, { data: classes }, { data: sessions }, tournamentsRes, boardRes, { data: hours }] = await Promise.all([
     supabase.from("courts").select("id, label, is_covered, description, assign_order").eq("venue_id", club.venue_id).eq("is_active", true).order("assign_order").order("label"),
     supabase.from("classes").select("id, title, coach, level, duration_minutes, price_cents, court_id, weekday, starts_at").eq("club_id", club.club_id).eq("is_active", true).order("weekday").order("starts_at"),
     supabase.rpc("class_sessions", { p_club_id: club.club_id, p_days: 14 }),
@@ -55,6 +55,7 @@ async function ClubBooking({ params }: { params: PageProps<"/[club]">["params"] 
       ? supabase.from("tournaments").select("id, name, starts_on, description, entry_cents").eq("club_id", club.club_id).eq("registration_open", true).order("starts_on")
       : Promise.resolve({ data: [] as { id: string; name: string; starts_on: string; description: string | null; entry_cents: number }[] }),
     club.plan === "arena" ? supabase.rpc("tournament_board", { p_club_id: club.club_id }) : Promise.resolve({ data: [] as { tournament_id: string; category_id: string; category: string; capacity: number; taken: number }[] }),
+    supabase.from("opening_hours").select("weekday, opens_at, closes_at").eq("venue_id", club.venue_id),
   ]);
   const courtLabel = new Map((courts ?? []).map((c) => [c.id, c.label]));
   const board = boardRes.data ?? [];
@@ -76,6 +77,7 @@ async function ClubBooking({ params }: { params: PageProps<"/[club]">["params"] 
         deposit: { mode: club.deposit_mode, fixedCents: club.deposit_fixed_cents, percent: club.deposit_percent },
       }}
       days={days}
+      hours={(hours ?? []).map((h) => ({ weekday: h.weekday, opens: h.opens_at.slice(0, 5), closes: h.closes_at.slice(0, 5) }))}
       courts={(courts ?? []).map((c) => ({ id: c.id, label: c.label, covered: c.is_covered, description: c.description }))}
       classes={(classes ?? []).map((k) => ({
         id: k.id, title: k.title, coach: k.coach, level: k.level, minutes: k.duration_minutes, priceCents: k.price_cents,

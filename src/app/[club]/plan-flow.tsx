@@ -9,6 +9,7 @@ import {
   getHoldEquipment,
   holdChosenCourt,
   registerPair,
+  requestFixedSlot,
   releaseHold,
   retryHold,
   submitBookingWithEquipment,
@@ -41,6 +42,7 @@ export type PlanTournament = {
   id: string; name: string; startsOn: string; description: string | null; entryCents: number;
   categories: { id: string; name: string; capacity: number; taken: number }[];
 };
+export type PlanHours = { weekday: number; opens: string; closes: string };
 type Day = { date: string; weekday: string; day: number; month: string; long: string };
 
 function depositFor(d: PlanClub["deposit"], price: number) {
@@ -60,11 +62,13 @@ export function PlanFlow(props: {
   classes: PlanClass[];
   sessions: PlanSession[];
   tournaments: PlanTournament[];
+  hours: PlanHours[];
 }) {
   const { variant, club, courts } = props;
   const arena = variant === "arena";
   const tabs: [string, string][] = [["canchas", "Canchas"], ["clases", "Clases"]];
   if (arena && props.tournaments.length) tabs.push(["torneo", "Torneo"]);
+  tabs.push(["fijo", "Turno fijo"]);
   const [tab, setTab] = useState("canchas");
 
   return (
@@ -92,6 +96,7 @@ export function PlanFlow(props: {
         {tab === "canchas" && <CourtBooking {...props} />}
         {tab === "clases" && <Classes club={club} classes={props.classes} sessions={props.sessions} />}
         {tab === "torneo" && <Tournaments tournaments={props.tournaments} />}
+        {tab === "fijo" && <FixedRequest club={club} hours={props.hours} />}
       </div>
     </div>
   );
@@ -568,6 +573,77 @@ function Tournaments({ tournaments }: { tournaments: PlanTournament[] }) {
             <label className="pl-field"><span>WhatsApp de contacto</span><input required inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="999 123 4567" /></label>
             {error && <p role="alert" className="pl-alert">{error}</p>}
             <button className="pl-cta w-full" disabled={pending || !cat}>{pending ? "Inscribiendo…" : cat ? "Inscribir pareja" : "Elige una categoría"}</button>
+          </form>
+        )}
+      </div>
+    </main>
+  );
+}
+
+// ─── Turno fijo pedido en línea (P49) ───────────────────────────────────────
+const WEEK: [number, string][] = [[1, "Lunes"], [2, "Martes"], [3, "Miércoles"], [4, "Jueves"], [5, "Viernes"], [6, "Sábado"], [0, "Domingo"]];
+
+function FixedRequest({ club, hours }: { club: PlanClub; hours: PlanHours[] }) {
+  const open = WEEK.filter(([w]) => hours.some((h) => h.weekday === w));
+  const [weekday, setWeekday] = useState(open.find(([w]) => w === 2)?.[0] ?? open[0]?.[0] ?? 1);
+  const [duration, setDuration] = useState(club.durations.includes(90) ? 90 : club.durations[0]);
+  const [time, setTime] = useState("20:00");
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [note, setNote] = useState("");
+  const [done, setDone] = useState<{ code: string; priceCents: number } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  // Horas de inicio posibles ese día: cada 30 min, terminando antes del cierre.
+  const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  const times = hours.filter((h) => h.weekday === weekday).flatMap((h) => {
+    const a = toMin(h.opens);
+    const b = toMin(h.closes) <= a ? 24 * 60 : toMin(h.closes);
+    const out: string[] = [];
+    for (let m = a; m + duration <= b; m += 30) out.push(`${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`);
+    return out;
+  });
+  const chosen = times.includes(time) ? time : times.find((t) => t >= "19:00") ?? times[0] ?? "";
+  const dayName = WEEK.find(([w]) => w === weekday)?.[1] ?? "";
+
+  function send(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    startTransition(async () => {
+      const r = await requestFixedSlot({ venueId: club.venueId, weekday, time: chosen, duration, name, phone, note: note || undefined });
+      if (r.ok) setDone(r.data); else setError(r.error);
+    });
+  }
+
+  return (
+    <main className="pl-main one">
+      <div>
+        <h2 className="pl-h2">¿Juegas cada semana?</h2>
+        <p className="pl-muted">Pide tu turno fijo: la misma hora cada semana. El club revisa que haya cancha y te confirma por WhatsApp. Mientras tanto no se aparta nada.</p>
+        {done ? (
+          <div className="pl-done" role="status">
+            <b>Solicitud enviada</b>
+            <span>{dayName} a las {chosen}, {duration} min. {money(done.priceCents)} por fecha, se paga en el club. Código {done.code}. Te escribimos al {phone.replace(/\D/g, "").slice(-10)}.</span>
+          </div>
+        ) : (
+          <form className="pl-fixed" onSubmit={send}>
+            <fieldset className="pl-field"><legend>Día</legend>
+              <div className="pl-chips">{open.map(([w, n]) => <button key={w} type="button" aria-pressed={weekday === w} onClick={() => setWeekday(w)}>{n.slice(0, 3)}</button>)}</div>
+            </fieldset>
+            <div className="pl-fixed-row">
+              <label className="pl-field"><span>Hora</span>
+                <select value={chosen} onChange={(e) => setTime(e.target.value)}>{times.map((t) => <option key={t} value={t}>{t}</option>)}</select>
+              </label>
+              <label className="pl-field"><span>Duración</span>
+                <select value={duration} onChange={(e) => setDuration(Number(e.target.value))}>{club.durations.map((m) => <option key={m} value={m}>{m} min</option>)}</select>
+              </label>
+            </div>
+            <label className="pl-field"><span>Nombre</span><input required minLength={2} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></label>
+            <label className="pl-field"><span>WhatsApp</span><input required inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="999 123 4567" autoComplete="tel" /></label>
+            <label className="pl-field"><span>Nota para el club</span><input maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Opcional: cancha preferida, desde cuándo…" /></label>
+            {error && <p role="alert" className="pl-alert">{error}</p>}
+            <button className="pl-cta w-full" disabled={pending || !chosen}>{pending ? "Enviando…" : `Pedir ${dayName.toLowerCase()} a las ${chosen}`}</button>
           </form>
         )}
       </div>

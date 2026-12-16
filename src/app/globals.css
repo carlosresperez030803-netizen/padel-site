@@ -603,3 +603,26 @@ body {
   .panel .p-rep-range { width: 100%; } .panel .p-rep-range label { flex: 1; } .panel .p-rep-range .p-in { width: 100%; }
   .panel .p-rep-kpi > b { font-size: 22px; }
 }
+
+/* Turnos fijos */
+.panel .p-badge { margin-left: 6px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; display: inline-grid; place-items: center; background: #ff8a5c; color: #0d1114; font-size: 12px; font-weight: 800; font-style: normal; }
+.panel .p-fx-req { border-color: #5a3a24; background: #1a140f; }
+.panel .p-fx-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.panel .p-fx-grid .p-in { width: 100%; min-width: 0; }
+.panel .p-fx-who { color: #cfd6d9; font-size: 13px; }
+.panel .p-fx-warn { color: #ffb08a; font-size: 13px; }
+.panel .p-fx-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.panel .p-fx-actions .p-in { width: auto; min-width: 140px; }
+.panel .p-fx-paused { opacity: .6; }
+.panel .p-fx-wa { justify-self: start; text-decoration: none; }
+
+/* Turno fijo (página del club) */
+.plan .pl-fixed { display: grid; gap: 2px; margin-top: 14px; max-width: 520px; }
+.plan .pl-fixed fieldset { border: 0; padding: 0; min-width: 0; }
+.plan .pl-fixed legend { font-size: 13px; font-weight: 700; margin-bottom: 6px; padding: 0; }
+.plan .pl-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.plan .pl-chips button { padding: 9px 13px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: inherit; font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
+.plan .pl-chips button[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
+.plan.pa .pl-chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #0b0f14; }
+.plan .pl-fixed-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.plan .pl-field select { width: 100%; font: inherit; font-size: 16px; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: inherit; }

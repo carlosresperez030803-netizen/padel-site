@@ -10,6 +10,7 @@ export const LIMITS = {
   enroll: { max: 6, windowSeconds: 60 * 60 },
   pair: { max: 4, windowSeconds: 60 * 60 },
   reset: { max: 3, windowSeconds: 60 * 60 },
+  fixed: { max: 4, windowSeconds: 60 * 60 },
   password: { max: 8, windowSeconds: 15 * 60 },
 } as const;
 

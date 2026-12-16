@@ -77,14 +77,14 @@ isOneToOne: false
                   ]
                 },"bookings": {
                   Row: {
-                    "channel": Database["public"]['Enums']["booking_channel"],"class_id": string | null,"club_id": string,"court_id": string,"created_at": string,"created_by": string | null,"deposit_cents": number | null,"deposit_due_at": string | null,"ends_at": string,"extras_cents": number,"folio": string | null,"hold_expires_at": string | null,"hold_retry_used": boolean,"hold_token_hash": string | null,"id": string,"occupied": unknown,"payment_status": Database["public"]['Enums']["payment_status"],"player_name": string | null,"player_phone": string | null,"price_cents": number,"public_token_hash": string | null,"release_reason": string | null,"starts_at": string,"status": Database["public"]['Enums']["booking_status"],"status_reason": string | null,"updated_at": string,"venue_id": string
+                    "channel": Database["public"]['Enums']["booking_channel"],"class_id": string | null,"club_id": string,"court_id": string,"created_at": string,"created_by": string | null,"deposit_cents": number | null,"deposit_due_at": string | null,"ends_at": string,"extras_cents": number,"fixed_slot_id": string | null,"folio": string | null,"hold_expires_at": string | null,"hold_retry_used": boolean,"hold_token_hash": string | null,"id": string,"occupied": unknown,"payment_status": Database["public"]['Enums']["payment_status"],"player_name": string | null,"player_phone": string | null,"price_cents": number,"public_token_hash": string | null,"release_reason": string | null,"starts_at": string,"status": Database["public"]['Enums']["booking_status"],"status_reason": string | null,"updated_at": string,"venue_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "channel": Database["public"]['Enums']["booking_channel"],"class_id"?: string | null,"club_id": string,"court_id": string,"created_at"?: string,"created_by"?: string | null,"deposit_cents"?: number | null,"deposit_due_at"?: string | null,"ends_at": string,"extras_cents"?: number,"folio"?: string | null,"hold_expires_at"?: string | null,"hold_retry_used"?: boolean,"hold_token_hash"?: string | null,"id"?: string,"occupied": unknown,"payment_status"?: Database["public"]['Enums']["payment_status"],"player_name"?: string | null,"player_phone"?: string | null,"price_cents": number,"public_token_hash"?: string | null,"release_reason"?: string | null,"starts_at": string,"status"?: Database["public"]['Enums']["booking_status"],"status_reason"?: string | null,"updated_at"?: string,"venue_id": string
+                    "channel": Database["public"]['Enums']["booking_channel"],"class_id"?: string | null,"club_id": string,"court_id": string,"created_at"?: string,"created_by"?: string | null,"deposit_cents"?: number | null,"deposit_due_at"?: string | null,"ends_at": string,"extras_cents"?: number,"fixed_slot_id"?: string | null,"folio"?: string | null,"hold_expires_at"?: string | null,"hold_retry_used"?: boolean,"hold_token_hash"?: string | null,"id"?: string,"occupied": unknown,"payment_status"?: Database["public"]['Enums']["payment_status"],"player_name"?: string | null,"player_phone"?: string | null,"price_cents": number,"public_token_hash"?: string | null,"release_reason"?: string | null,"starts_at": string,"status"?: Database["public"]['Enums']["booking_status"],"status_reason"?: string | null,"updated_at"?: string,"venue_id": string
                   }
                   Update: {
-                    "channel"?: Database["public"]['Enums']["booking_channel"],"class_id"?: string | null,"club_id"?: string,"court_id"?: string,"created_at"?: string,"created_by"?: string | null,"deposit_cents"?: number | null,"deposit_due_at"?: string | null,"ends_at"?: string,"extras_cents"?: number,"folio"?: string | null,"hold_expires_at"?: string | null,"hold_retry_used"?: boolean,"hold_token_hash"?: string | null,"id"?: string,"occupied"?: unknown,"payment_status"?: Database["public"]['Enums']["payment_status"],"player_name"?: string | null,"player_phone"?: string | null,"price_cents"?: number,"public_token_hash"?: string | null,"release_reason"?: string | null,"starts_at"?: string,"status"?: Database["public"]['Enums']["booking_status"],"status_reason"?: string | null,"updated_at"?: string,"venue_id"?: string
+                    "channel"?: Database["public"]['Enums']["booking_channel"],"class_id"?: string | null,"club_id"?: string,"court_id"?: string,"created_at"?: string,"created_by"?: string | null,"deposit_cents"?: number | null,"deposit_due_at"?: string | null,"ends_at"?: string,"extras_cents"?: number,"fixed_slot_id"?: string | null,"folio"?: string | null,"hold_expires_at"?: string | null,"hold_retry_used"?: boolean,"hold_token_hash"?: string | null,"id"?: string,"occupied"?: unknown,"payment_status"?: Database["public"]['Enums']["payment_status"],"player_name"?: string | null,"player_phone"?: string | null,"price_cents"?: number,"public_token_hash"?: string | null,"release_reason"?: string | null,"starts_at"?: string,"status"?: Database["public"]['Enums']["booking_status"],"status_reason"?: string | null,"updated_at"?: string,"venue_id"?: string
                   }
                   Relationships: [
                     {
@@ -105,6 +105,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "venues"
       referencedColumns: ["club_id","id"]
+    },{
+      foreignKeyName: "bookings_fixed_slot_id_fkey"
+      columns: ["fixed_slot_id"]
+isOneToOne: false
+      referencedRelation: "fixed_slots"
+      referencedColumns: ["id"]
     }
                   ]
                 },"cash_close_lines": {
@@ -285,6 +291,38 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "clubs"
       referencedColumns: ["id"]
+    }
+                  ]
+                },"fixed_slots": {
+                  Row: {
+                    "club_id": string,"code": string,"court_id": string | null,"created_at": string,"created_by": string | null,"decided_at": string | null,"decided_by": string | null,"decided_reason": string | null,"duration_minutes": number,"ends_on": string | null,"id": string,"note": string | null,"player_name": string,"player_phone": string,"source": string,"starts_at": string,"starts_on": string,"status": string,"venue_id": string,"weekday": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "club_id": string,"code"?: string,"court_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"decided_at"?: string | null,"decided_by"?: string | null,"decided_reason"?: string | null,"duration_minutes": number,"ends_on"?: string | null,"id"?: string,"note"?: string | null,"player_name": string,"player_phone": string,"source": string,"starts_at": string,"starts_on": string,"status"?: string,"venue_id": string,"weekday": number
+                  }
+                  Update: {
+                    "club_id"?: string,"code"?: string,"court_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"decided_at"?: string | null,"decided_by"?: string | null,"decided_reason"?: string | null,"duration_minutes"?: number,"ends_on"?: string | null,"id"?: string,"note"?: string | null,"player_name"?: string,"player_phone"?: string,"source"?: string,"starts_at"?: string,"starts_on"?: string,"status"?: string,"venue_id"?: string,"weekday"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "fixed_slots_club_id_court_id_fkey"
+      columns: ["club_id","court_id"]
+isOneToOne: false
+      referencedRelation: "courts"
+      referencedColumns: ["club_id","id"]
+    },{
+      foreignKeyName: "fixed_slots_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "fixed_slots_club_id_venue_id_fkey"
+      columns: ["club_id","venue_id"]
+isOneToOne: false
+      referencedRelation: "venues"
+      referencedColumns: ["club_id","id"]
     }
                   ]
                 },"opening_hours": {
@@ -472,9 +510,19 @@ isOneToOne: false
               "court_id": string,"is_free": boolean,"price_cents": number,"starts_at": string
             }[]
                            },
+"create_fixed_slot":
+{ Args: { "p_court_id": string,"p_duration_minutes": number,"p_note"?: string,"p_player_name": string,"p_player_phone": string,"p_starts_at": string,"p_starts_on"?: string,"p_weekday": number }; Returns: {
+              "conflicts": (string)[],"fixed_slot_id": string
+            }[]
+                           },
 "create_hold":
 { Args: { "p_channel"?: Database["public"]['Enums']["booking_channel"],"p_court_id"?: string,"p_duration_minutes": number,"p_starts_at": string,"p_venue_id": string }; Returns: {
               "court_id": string,"court_label": string,"expires_at": string,"hold_id": string,"hold_token": string,"price_cents": number
+            }[]
+                           },
+"decide_fixed_slot":
+{ Args: { "p_approve": boolean,"p_court_id"?: string,"p_id": string,"p_reason"?: string }; Returns: {
+              "conflicts": (string)[],"court_label": string
             }[]
                            },
 "enroll_class":
@@ -517,6 +565,11 @@ isOneToOne: false
 "release_hold":
 { Args: { "p_hold_id": string,"p_hold_token"?: string }; Returns: undefined
                            },
+"request_fixed_slot":
+{ Args: { "p_duration_minutes": number,"p_note"?: string,"p_player_name": string,"p_player_phone": string,"p_starts_at": string,"p_venue_id": string,"p_weekday": number }; Returns: {
+              "code": string,"price_cents": number
+            }[]
+                           },
 "restore_booking":
 { Args: { "p_booking_id": string }; Returns: Database["public"]['Enums']["booking_status"]
                            },
@@ -528,6 +581,9 @@ isOneToOne: false
                            },
 "set_entry_paid":
 { Args: { "p_entry_id": string,"p_paid": boolean }; Returns: undefined
+                           },
+"set_fixed_slot_status":
+{ Args: { "p_id": string,"p_status": string }; Returns: (string)[]
                            },
 "submit_hold":
 { Args: { "p_hold_id": string,"p_hold_token": string,"p_player_name": string,"p_player_phone": string }; Returns: {

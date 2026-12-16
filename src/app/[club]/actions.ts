@@ -250,3 +250,32 @@ export async function registerPair(input: { categoryId: string; player1: string;
   if (error || !data) return { ok: false, error: (error && EXTRA_MESSAGES[error.message]) || GENERIC };
   return { ok: true, data: { code: data } };
 }
+
+const FIXED_MESSAGES: Record<string, string> = {
+  outside_opening_hours: "A esa hora el club está cerrado. Elige otra.",
+  duration_not_allowed: "Esa duración no está disponible.",
+  start_not_on_grid: "Elige una hora en punto o y media.",
+  no_rate: "Ese horario no tiene tarifa. Elige otro.",
+  too_many_requests: "Ya tienes dos solicitudes pendientes. Espera a que el club te responda.",
+  feature_not_in_plan: "Este club no recibe turnos fijos en línea.",
+};
+
+/** P49 · El jugador pide un turno fijo; no ocupa cancha hasta que recepción lo aprueba. */
+export async function requestFixedSlot(input: {
+  venueId: string; weekday: number; time: string; duration: number; name: string; phone: string; note?: string;
+}): Promise<Result<{ code: string; priceCents: number }>> {
+  const p = z.object({
+    venueId: uuid, weekday: z.number().int().min(0).max(6), time: z.string().regex(/^\d{2}:\d{2}$/), duration,
+    name: z.string().trim().min(2).max(80), phone: z.string().max(20), note: z.string().trim().max(300).optional(),
+  }).safeParse(input);
+  if (!p.success) return { ok: false, error: "Revisa día, hora y tu nombre." };
+  const phone = normalizeMxPhone(p.data.phone);
+  if (!phone) return { ok: false, error: "Escribe un celular de 10 dígitos." };
+  if (!(await allow("fixed"))) return { ok: false, error: RATE_MESSAGE };
+  const { data, error } = await createServiceClient().rpc("request_fixed_slot", {
+    p_venue_id: p.data.venueId, p_weekday: p.data.weekday, p_starts_at: p.data.time, p_duration_minutes: p.data.duration,
+    p_player_name: p.data.name, p_player_phone: phone, p_note: p.data.note || undefined,
+  });
+  if (error || !data?.[0]) return { ok: false, error: (error && FIXED_MESSAGES[error.message]) || GENERIC };
+  return { ok: true, data: { code: data[0].code, priceCents: data[0].price_cents } };
+}
