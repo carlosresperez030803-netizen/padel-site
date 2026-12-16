@@ -108,6 +108,7 @@ export function PlanFlow(props: {
         {tab === "clases" && <Classes club={club} classes={props.classes} sessions={props.sessions} />}
         {tab === "torneo" && <Tournaments tournaments={props.tournaments} brackets={props.brackets} tz={club.timeZone} />}
         {tab === "fijo" && <FixedRequest club={club} hours={props.hours} />}
+        <Link href={`/${club.slug}/privacidad`} className="pl-legal" prefetch={false}>Aviso de privacidad</Link>
       </div>
     </div>
   );
@@ -469,6 +470,7 @@ function CourtBooking({ variant, club, days, courts }: Parameters<typeof PlanFlo
               <input type="checkbox" required checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
               <span>{club.cancellationPolicy ?? "Acepto las condiciones del club para reservar y cancelar."}</span>
             </label>
+            <p className="pl-muted pl-privacy">Usamos tu nombre y WhatsApp solo para tu reserva. <a href={`/${club.slug}/privacidad`} target="_blank">Aviso de privacidad</a></p>
             {error && <p role="alert" className="pl-alert">{error}</p>}
           </form>
         )}

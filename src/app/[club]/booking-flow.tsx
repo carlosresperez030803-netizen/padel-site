@@ -278,6 +278,7 @@ export function BookingFlow({ club, days }: { club: Club; days: Day[] }) {
                 <input type="checkbox" required checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="mt-0.5 h-5 w-5 accent-[var(--brand)]" />
                 <span>{club.cancellationPolicy ?? "Acepto las condiciones del club para reservar y cancelar."}</span>
               </label>
+              <p className="text-[13px] text-[#6b7a72]">Usamos tu nombre y WhatsApp solo para tu reserva. <a href={`/${club.slug}/privacidad`} className="underline" target="_blank">Aviso de privacidad</a></p>
               {error && <p role="alert" className="d-alert">{error}</p>}
             </form>
           )}
@@ -298,6 +299,7 @@ export function BookingFlow({ club, days }: { club: Club; days: Day[] }) {
             </div>
           </aside>
         </main>
+        <a href={`/${club.slug}/privacidad`} className="d-legal mb-24 md:mb-0">Aviso de privacidad</a>
 
         <footer className="d-bar fixed inset-x-0 bottom-0 md:hidden">
           <div className="mx-auto flex max-w-[460px] items-center justify-between gap-3 px-[18px] pt-3.5 pb-[18px]">{action}</div>

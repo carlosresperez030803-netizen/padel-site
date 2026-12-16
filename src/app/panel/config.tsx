@@ -6,7 +6,7 @@ import { ConfigForms } from "./config-forms";
 export async function Config({ clubId, isOwner, plan, account }: { clubId: string; isOwner: boolean; plan: "directa" | "club" | "arena"; account?: React.ReactNode }) {
   const supabase = await createClient();
   const [{ data: club }, { data: s }, { data: venues }, { data: hours }, { data: rates }, { data: courts }] = await Promise.all([
-    supabase.from("clubs").select("name, city, primary_color, accent_color, tagline, whatsapp_phone").eq("id", clubId).single(),
+    supabase.from("clubs").select("name, city, primary_color, accent_color, tagline, whatsapp_phone, legal_name, privacy_email").eq("id", clubId).single(),
     supabase.from("club_settings").select("*").eq("club_id", clubId).single(),
     supabase.from("venues").select("id, name").eq("club_id", clubId).eq("is_active", true).order("name"),
     supabase.from("opening_hours").select("weekday, opens_at, closes_at").eq("club_id", clubId),
@@ -32,7 +32,7 @@ export async function Config({ clubId, isOwner, plan, account }: { clubId: strin
     <ConfigForms
       account={account}
       readOnly={!isOwner}
-      club={{ name: club.name, city: club.city ?? "", color: club.primary_color ?? "#0d6b48", accent: club.accent_color ?? club.primary_color ?? "#5cc8f2", tagline: club.tagline ?? "", whatsapp: (club.whatsapp_phone ?? "").replace(/^\+52/, "") }}
+      club={{ name: club.name, city: club.city ?? "", color: club.primary_color ?? "#0d6b48", accent: club.accent_color ?? club.primary_color ?? "#5cc8f2", tagline: club.tagline ?? "", whatsapp: (club.whatsapp_phone ?? "").replace(/^\+52/, ""), legalName: club.legal_name ?? "", privacyEmail: club.privacy_email ?? "" }}
       plan={plan}
       equipment={(items ?? []).map((i) => ({ id: i.id, name: i.name, price: i.price_cents / 100, stock: i.stock, active: i.is_active }))}
       classes={(classes ?? []).map((k) => ({ id: k.id, title: k.title, coach: k.coach, weekday: k.weekday, at: k.starts_at.slice(0, 5), minutes: k.duration_minutes, capacity: k.capacity, price: k.price_cents / 100, active: k.is_active }))}

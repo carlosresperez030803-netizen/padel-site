@@ -247,14 +247,14 @@ isOneToOne: true
                   ]
                 },"clubs": {
                   Row: {
-                    "accent_color": string | null,"city": string | null,"created_at": string,"id": string,"is_active": boolean,"logo_url": string | null,"name": string,"plan": Database["public"]['Enums']["plan_tier"],"primary_color": string | null,"slug": string,"tagline": string | null,"timezone": string,"whatsapp_phone": string | null
+                    "accent_color": string | null,"city": string | null,"created_at": string,"id": string,"is_active": boolean,"legal_name": string | null,"logo_url": string | null,"name": string,"plan": Database["public"]['Enums']["plan_tier"],"primary_color": string | null,"privacy_email": string | null,"slug": string,"tagline": string | null,"timezone": string,"whatsapp_phone": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "accent_color"?: string | null,"city"?: string | null,"created_at"?: string,"id"?: string,"is_active"?: boolean,"logo_url"?: string | null,"name": string,"plan"?: Database["public"]['Enums']["plan_tier"],"primary_color"?: string | null,"slug": string,"tagline"?: string | null,"timezone"?: string,"whatsapp_phone"?: string | null
+                    "accent_color"?: string | null,"city"?: string | null,"created_at"?: string,"id"?: string,"is_active"?: boolean,"legal_name"?: string | null,"logo_url"?: string | null,"name": string,"plan"?: Database["public"]['Enums']["plan_tier"],"primary_color"?: string | null,"privacy_email"?: string | null,"slug": string,"tagline"?: string | null,"timezone"?: string,"whatsapp_phone"?: string | null
                   }
                   Update: {
-                    "accent_color"?: string | null,"city"?: string | null,"created_at"?: string,"id"?: string,"is_active"?: boolean,"logo_url"?: string | null,"name"?: string,"plan"?: Database["public"]['Enums']["plan_tier"],"primary_color"?: string | null,"slug"?: string,"tagline"?: string | null,"timezone"?: string,"whatsapp_phone"?: string | null
+                    "accent_color"?: string | null,"city"?: string | null,"created_at"?: string,"id"?: string,"is_active"?: boolean,"legal_name"?: string | null,"logo_url"?: string | null,"name"?: string,"plan"?: Database["public"]['Enums']["plan_tier"],"primary_color"?: string | null,"privacy_email"?: string | null,"slug"?: string,"tagline"?: string | null,"timezone"?: string,"whatsapp_phone"?: string | null
                   }
                   Relationships: [
                     
@@ -581,6 +581,11 @@ isOneToOne: false
                            },
 "club_has_promo_codes":
 { Args: { "p_club_id": string }; Returns: boolean
+                           },
+"club_privacy":
+{ Args: { "p_slug": string }; Returns: {
+              "address": string,"city": string,"legal_name": string,"name": string,"plan": Database["public"]['Enums']["plan_tier"],"privacy_email": string,"whatsapp_phone": string
+            }[]
                            },
 "court_availability":
 { Args: { "p_date": string,"p_duration_minutes": number,"p_venue_id": string }; Returns: {

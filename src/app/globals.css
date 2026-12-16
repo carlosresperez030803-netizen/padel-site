@@ -699,3 +699,16 @@ body {
 .panel .p-bk-form { display: grid; gap: 8px; padding: 8px 10px 10px; }
 .panel .p-bk-form .p-seg { display: grid; }
 .panel .p-bk-form .p-seg button { text-align: left; white-space: normal; }
+
+/* Aviso de privacidad */
+.legal { max-width: 680px; margin: 0 auto; padding: 28px 20px 64px; color: #1c2321; line-height: 1.6; font-size: 16px; }
+.legal h1 { font-size: 30px; font-weight: 800; line-height: 1.15; margin: 18px 0 10px; }
+.legal h2 { font-size: 18px; font-weight: 800; margin: 28px 0 6px; }
+.legal p { margin: 0 0 10px; }
+.legal ul { margin: 0 0 10px; padding-left: 20px; list-style: disc; }
+.legal li { margin: 4px 0; }
+.legal a { text-decoration: underline; }
+.legal-lead { font-size: 17px; color: #4b5552; }
+.legal-back { font-weight: 700; text-decoration: none !important; }
+.pl-legal, .d-legal { display: block; text-align: center; font-size: 13px; opacity: .7; padding: 18px 0 28px; text-decoration: underline; }
+.plan .pl-privacy { font-size: 13px; margin: 6px 0 0; } .plan .pl-privacy a { text-decoration: underline; }

@@ -7,7 +7,7 @@ import { saveClasses, saveClub, saveCourts, saveEquipment, saveHours, saveRates,
 type Props = {
   account?: React.ReactNode;
   readOnly: boolean;
-  club: { name: string; city: string; color: string; accent: string; tagline: string; whatsapp: string };
+  club: { name: string; city: string; color: string; accent: string; tagline: string; whatsapp: string; legalName: string; privacyEmail: string };
   plan: "directa" | "club" | "arena";
   equipment: { id: string; name: string; price: number; stock: number; active: boolean }[];
   classes: { id: string; title: string; coach: string; weekday: number; at: string; minutes: number; capacity: number; price: number; active: boolean }[];
@@ -75,6 +75,8 @@ export function ConfigForms(p: Props) {
             <Field label="Nombre"><input name="name" className="p-in" defaultValue={p.club.name} onChange={(e) => setName(e.target.value)} required /></Field>
             <Field label="Ciudad"><input name="city" className="p-in" defaultValue={p.club.city} placeholder="Mérida, Yuc." /></Field>
             <Field label="WhatsApp del club" hint="10 dígitos. Aquí llegan los comprobantes."><input name="whatsapp" className="p-in" inputMode="tel" defaultValue={p.club.whatsapp} /></Field>
+            <Field label="Razón social" hint="Para el aviso de privacidad. Persona física o moral responsable de los datos."><input name="legalName" className="p-in" maxLength={160} defaultValue={p.club.legalName} placeholder="Opcional" /></Field>
+            <Field label="Correo de privacidad" hint="Donde los jugadores piden ver, corregir o borrar sus datos."><input name="privacyEmail" type="email" className="p-in" maxLength={160} defaultValue={p.club.privacyEmail} placeholder="Opcional" /></Field>
             <Field label="Frase de la portada" hint="Aparece en Club y Arena."><input name="tagline" className="p-in" maxLength={120} defaultValue={p.club.tagline} /></Field>
             <Field label="Color de acento" hint="Detalles, luces del mapa y botones de Arena.">
               <span className="flex items-center gap-2"><input type="color" name="accent" defaultValue={p.club.accent} className="p-color" /></span>

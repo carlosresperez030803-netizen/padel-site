@@ -30,10 +30,12 @@ export async function saveClub(_: SaveState, f: FormData): Promise<SaveState> {
     accent: z.string().regex(/^#[0-9a-fA-F]{6}$/),
     tagline: z.string().trim().max(120),
     whatsapp: z.union([z.literal(""), z.string().regex(/^\d{10}$/)]),
-  }).safeParse({ name: f.get("name"), city: f.get("city"), color: f.get("color"), accent: f.get("accent") ?? f.get("color"), tagline: f.get("tagline") ?? "", whatsapp: String(f.get("whatsapp") ?? "").replace(/\D/g, "").slice(-10) });
-  if (!p.success) return bad("Revisa el nombre, los colores y el WhatsApp de 10 dígitos.");
+    legalName: z.string().trim().max(160),
+    privacyEmail: z.union([z.literal(""), z.string().trim().email().max(160)]),
+  }).safeParse({ legalName: f.get("legalName") ?? "", privacyEmail: String(f.get("privacyEmail") ?? "").trim(), name: f.get("name"), city: f.get("city"), color: f.get("color"), accent: f.get("accent") ?? f.get("color"), tagline: f.get("tagline") ?? "", whatsapp: String(f.get("whatsapp") ?? "").replace(/\D/g, "").slice(-10) });
+  if (!p.success) return bad("Revisa el nombre, los colores, el WhatsApp de 10 dígitos y el correo de privacidad.");
   const { error } = await ctx.supabase.from("clubs")
-    .update({ name: p.data.name, city: p.data.city || null, primary_color: p.data.color, accent_color: p.data.accent, tagline: p.data.tagline || null, whatsapp_phone: p.data.whatsapp ? `+52${p.data.whatsapp}` : null })
+    .update({ name: p.data.name, city: p.data.city || null, primary_color: p.data.color, accent_color: p.data.accent, tagline: p.data.tagline || null, whatsapp_phone: p.data.whatsapp ? `+52${p.data.whatsapp}` : null, legal_name: p.data.legalName.length >= 2 ? p.data.legalName : null, privacy_email: p.data.privacyEmail || null })
     .eq("id", ctx.staff.club.id);
   if (error) return bad("No se pudo guardar. Intenta de nuevo.");
   refresh();
