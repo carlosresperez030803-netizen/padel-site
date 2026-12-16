@@ -45,3 +45,6 @@ next-env.d.ts
 # Clubes reales: su configuración y contraseñas no se suben (repositorio público)
 /clubs/*
 !/clubs/ejemplo.json
+
+.vercel
+.env*
