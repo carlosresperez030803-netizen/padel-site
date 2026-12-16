@@ -638,6 +638,9 @@ isOneToOne: false
               "free": number,"item_id": string,"name": string,"price_cents": number
             }[]
                            },
+"log_app_error":
+{ Args: { "p_digest": string,"p_fingerprint": string,"p_message": string,"p_path": string,"p_source": string }; Returns: boolean
+                           },
 "mark_contacted":
 { Args: { "p_booking_id": string }; Returns: undefined
                            },

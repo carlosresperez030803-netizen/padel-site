@@ -1,6 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { reportError } from "@/lib/alerts";
 import { z } from "zod";
 import { createPublicClient } from "@/lib/supabase/public";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -33,8 +35,15 @@ const MESSAGES: Record<string, string> = {
 };
 const GENERIC = "Algo salió mal. Intenta de nuevo.";
 
-function fail(code: string | undefined): { ok: false; error: string } {
-  return { ok: false, error: (code && MESSAGES[code]) || GENERIC };
+/** Error que la base no explicó: se registra y se avisa, y el jugador ve el mensaje genérico. */
+function unexpected(where: string, error: { message?: string; code?: string } | null | undefined): string {
+  const message = error?.message ? `${error.code ?? ""} ${error.message}`.trim() : "sin datos de la base";
+  after(() => reportError({ source: `acción ${where}`, message }));
+  return GENERIC;
+}
+
+function fail(code: string | undefined, where = "reserva"): { ok: false; error: string } {
+  return { ok: false, error: (code && MESSAGES[code]) || (code ? unexpected(where, { message: code }) : GENERIC) };
 }
 
 function secondsUntil(iso: string) {
@@ -224,7 +233,7 @@ export async function submitBookingWithEquipment(input: {
     p_player_phone: phone,
     p_items: p.data.items.map((i) => ({ item_id: i.itemId, quantity: i.quantity })),
   });
-  if (error || !data?.[0]) return { ok: false, error: (error && (EXTRA_MESSAGES[error.message] ?? MESSAGES[error.message])) || GENERIC };
+  if (error || !data?.[0]) return { ok: false, error: (error && (EXTRA_MESSAGES[error.message] ?? MESSAGES[error.message])) || unexpected("jugador", error) };
   redirect(`/f/${data[0].public_token}`);
 }
 
@@ -237,7 +246,7 @@ export async function enrollInClass(input: { classId: string; date: string; name
   const { data, error } = await createServiceClient().rpc("enroll_class", {
     p_class_id: p.data.classId, p_session_date: p.data.date, p_player_name: p.data.name, p_player_phone: phone,
   });
-  if (error || !data) return { ok: false, error: (error && EXTRA_MESSAGES[error.message]) || GENERIC };
+  if (error || !data) return { ok: false, error: (error && EXTRA_MESSAGES[error.message]) || unexpected("jugador", error) };
   return { ok: true, data: { code: data } };
 }
 
@@ -252,7 +261,7 @@ export async function registerPair(input: { categoryId: string; player1: string;
   const { data, error } = await createServiceClient().rpc("register_pair", {
     p_category_id: p.data.categoryId, p_player1: p.data.player1, p_player2: p.data.player2, p_contact_phone: phone,
   });
-  if (error || !data) return { ok: false, error: (error && EXTRA_MESSAGES[error.message]) || GENERIC };
+  if (error || !data) return { ok: false, error: (error && EXTRA_MESSAGES[error.message]) || unexpected("jugador", error) };
   return { ok: true, data: { code: data } };
 }
 
@@ -281,7 +290,7 @@ export async function requestFixedSlot(input: {
     p_venue_id: p.data.venueId, p_weekday: p.data.weekday, p_starts_at: p.data.time, p_duration_minutes: p.data.duration,
     p_player_name: p.data.name, p_player_phone: phone, p_note: p.data.note || undefined,
   });
-  if (error || !data?.[0]) return { ok: false, error: (error && FIXED_MESSAGES[error.message]) || GENERIC };
+  if (error || !data?.[0]) return { ok: false, error: (error && FIXED_MESSAGES[error.message]) || unexpected("jugador", error) };
   return { ok: true, data: { code: data[0].code, priceCents: data[0].price_cents } };
 }
 
@@ -295,7 +304,7 @@ export async function applyPromoCode(input: { holdId: string; holdToken: string;
   const { data, error } = await createServiceClient().rpc("apply_promo_code", {
     p_hold_id: p.data.holdId, p_hold_token: p.data.holdToken, p_code: p.data.code,
   });
-  if (error || !data?.[0]) return { ok: false, error: (error && (EXTRA_MESSAGES[error.message] ?? MESSAGES[error.message])) || GENERIC };
+  if (error || !data?.[0]) return { ok: false, error: (error && (EXTRA_MESSAGES[error.message] ?? MESSAGES[error.message])) || unexpected("jugador", error) };
   const r = data[0];
   return { ok: true, data: { name: r.name, discountCents: r.discount_cents, priceCents: r.price_cents, depositCents: r.deposit_cents } };
 }
