@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ClubHero, Steps } from "@/components/club-hero";
 import { createPublicClient } from "@/lib/supabase/public";
+import { createServiceClient } from "@/lib/supabase/service";
 import { capitalizeFirst, dateTimeIn, money, timeIn } from "@/lib/format";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { ShareButton } from "./share-button";
@@ -48,10 +49,13 @@ async function Folio({ params }: { params: PageProps<"/f/[token]">["params"] }) 
   if (!UUID.test(token)) notFound();
 
   const supabase = createPublicClient();
-  const [{ data }, { data: gear }] = await Promise.all([
+  const [{ data }, { data: gear }, { data: owner }] = await Promise.all([
     supabase.rpc("get_folio", { p_public_token: token }),
     supabase.rpc("get_folio_equipment", { p_public_token: token }),
+    // Solo Club y Arena tienen «Mis reservas»; la función no devuelve nada en Directa.
+    createServiceClient().rpc("player_from_token", { p_public_token: token }),
   ]);
+  const hasMyBookings = Boolean(owner?.[0]);
   const b = data?.[0];
   if (!b) notFound();
   const extras = (gear ?? []).reduce((t, g) => t + g.quantity * g.unit_price_cents, 0);
@@ -125,6 +129,9 @@ async function Folio({ params }: { params: PageProps<"/f/[token]">["params"] }) 
           )}
           {["reserved", "confirmed", "in_review"].includes(b.status) && (
             <a href={`/f/${token}/calendario`} className="d-wa mb-2">Agregar a mi calendario</a>
+          )}
+          {hasMyBookings && (
+            <a href={`/f/${token}/mis-reservas`} className="d-wa mb-2">{["reserved", "confirmed"].includes(b.status) ? "Cambiar horario o ver mis reservas" : "Ver mis reservas"}</a>
           )}
           <ShareButton text={`Mi reserva en ${b.club_name}: ${day}, ${timeIn(b.starts_at, tz)}, cancha ${b.court_label}. Folio ${b.folio}.`} />
           <p className="mt-3 text-[13px] opacity-70">Guarda esta página: el enlace es tu comprobante y se actualiza sola cuando el club registra tu pago. El evento del calendario no cambia si la reserva cambia; aquí siempre ves lo vigente.</p>

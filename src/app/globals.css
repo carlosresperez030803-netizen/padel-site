@@ -626,3 +626,27 @@ body {
 .plan.pa .pl-chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #0b0f14; }
 .plan .pl-fixed-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .plan .pl-field select { width: 100%; font: inherit; font-size: 16px; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: inherit; }
+
+/* Mis reservas */
+.plan .pl-nav { display: flex; gap: 6px; flex: none; }
+.plan .pl-org-quiet { border-color: transparent; background: transparent; }
+.plan .pl-link { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--brand); text-decoration: underline; cursor: pointer; }
+.plan.pa .pl-link { color: var(--accent); }
+.plan .pl-my { display: grid; gap: 12px; margin-top: 6px; }
+.plan .pl-my-h { font-size: 13px; font-weight: 800; color: var(--mut); margin: 10px 0 0; }
+.plan .pl-my-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: grid; gap: 10px; }
+.plan .pl-my-card header { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.plan .pl-my-card header b { display: block; font-size: 17px; }
+.plan .pl-my-card header b::first-letter { text-transform: uppercase; }
+.plan .pl-my-card header span { font-size: 14px; color: var(--mut); }
+.plan .pl-my-card header em { font-style: normal; font-size: 12px; font-weight: 800; padding: 4px 9px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 22%, transparent); white-space: nowrap; }
+.plan .pl-my-money { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; margin: 0; }
+.plan .pl-my-money span:last-child { font-weight: 800; }
+.plan .pl-my-btn { justify-self: start; padding-inline: 18px; }
+.plan .pl-my-change { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
+.plan .pl-my-actions { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.plan .pl-my-past { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.plan .pl-my-past li { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.plan .pl-my-past li span::first-letter { text-transform: uppercase; }
+.plan .pl-my-past small { color: var(--mut); white-space: nowrap; }
+@media (max-width: 420px) { .plan .pl-org-quiet { display: none; } }

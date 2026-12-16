@@ -79,7 +79,10 @@ export function PlanFlow(props: {
             <Mark />
             <b>{club.name}</b>
           </div>
-          <Link href={`/panel?club=${club.slug}`} className="pl-org" prefetch={false}>Soy organizador</Link>
+          <nav className="pl-nav">
+            <Link href={`/${club.slug}/mis-reservas`} className="pl-org" prefetch={false}>Mis reservas</Link>
+            <Link href={`/panel?club=${club.slug}`} className="pl-org pl-org-quiet" prefetch={false}>Soy organizador</Link>
+          </nav>
         </header>
         {!arena && (
           <section className="pl-hero">
