@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useEffect } from "react";
 import { signIn } from "./actions";
 
@@ -26,6 +27,7 @@ export function LoginForm() {
       <button disabled={pending} className="p-cta mt-2">
         {pending || state?.ok ? "Entrando…" : "Entrar"}
       </button>
+      <Link href="/panel/recuperar" className="p-acc-link">¿Olvidaste tu contraseña?</Link>
     </form>
   );
 }

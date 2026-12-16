@@ -9,6 +9,8 @@ export const LIMITS = {
   submit: { max: 6, windowSeconds: 10 * 60 },
   enroll: { max: 6, windowSeconds: 60 * 60 },
   pair: { max: 4, windowSeconds: 60 * 60 },
+  reset: { max: 3, windowSeconds: 60 * 60 },
+  password: { max: 8, windowSeconds: 15 * 60 },
 } as const;
 
 export const RATE_MESSAGE = "Hiciste muchos intentos seguidos. Espera unos minutos y vuelve a intentar.";

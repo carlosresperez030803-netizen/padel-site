@@ -3,7 +3,7 @@ import { templateFor, DEFAULT_TEMPLATES, type TemplateKey } from "@/lib/whatsapp
 import { ConfigForms } from "./config-forms";
 
 /** Configuración del club: todo lo que distingue a un club de otro es configuración (D-18). */
-export async function Config({ clubId, isOwner, plan }: { clubId: string; isOwner: boolean; plan: "directa" | "club" | "arena" }) {
+export async function Config({ clubId, isOwner, plan, account }: { clubId: string; isOwner: boolean; plan: "directa" | "club" | "arena"; account?: React.ReactNode }) {
   const supabase = await createClient();
   const [{ data: club }, { data: s }, { data: venues }, { data: hours }, { data: rates }, { data: courts }] = await Promise.all([
     supabase.from("clubs").select("name, city, primary_color, accent_color, tagline, whatsapp_phone").eq("id", clubId).single(),
@@ -30,6 +30,7 @@ export async function Config({ clubId, isOwner, plan }: { clubId: string; isOwne
 
   return (
     <ConfigForms
+      account={account}
       readOnly={!isOwner}
       club={{ name: club.name, city: club.city ?? "", color: club.primary_color ?? "#0d6b48", accent: club.accent_color ?? club.primary_color ?? "#5cc8f2", tagline: club.tagline ?? "", whatsapp: (club.whatsapp_phone ?? "").replace(/^\+52/, "") }}
       plan={plan}

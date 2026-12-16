@@ -545,3 +545,16 @@ body {
   .plan .pl-logo b { font-size: 19px; }
   .plan .pl-mode { position: static; width: max-content; margin: 10px 18px 10px auto; }
 }
+
+/* Mi cuenta y recuperar contraseña */
+.panel .p-acc-link { justify-self: center; margin-top: 4px; font-size: 14px; color: #9fb0b6; text-decoration: underline; text-underline-offset: 3px; }
+.p-login-card > .p-acc-link { display: block; text-align: center; margin-top: 16px; }
+.panel .p-acc-ok { padding: 10px 12px; border-radius: 12px; background: #17301f; color: #a8e6bd; font-size: 14px; }
+.panel .p-acc-err { color: #ffb08a; font-size: 14px; }
+.panel .p-acc-team { margin-top: 22px; padding-top: 18px; border-top: 1px solid #263036; display: grid; gap: 8px; }
+.panel .p-acc-team h3 { font-size: 16px; font-weight: 800; }
+.panel .p-acc-team ul { display: grid; gap: 8px; }
+.panel .p-acc-member { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; background: #161c20; }
+.panel .p-acc-member > span:first-child { display: grid; min-width: 0; } .panel .p-acc-member b { overflow-wrap: anywhere; }
+.panel .p-acc-member small { color: #7d898f; font-size: 12px; }
+.panel .p-acc-pw { display: grid; gap: 4px; justify-items: end; } .panel .p-acc-pw code { font-size: 17px; font-weight: 800; letter-spacing: .04em; color: #d4f53c; user-select: all; }

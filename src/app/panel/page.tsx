@@ -16,6 +16,7 @@ import { AutoRefresh } from "@/components/auto-refresh";
 import { METHOD_LABEL } from "@/lib/labels";
 import { Occupancy, weekOf } from "./occupancy";
 import { Config } from "./config";
+import { Account } from "./account";
 import { ClassesPanel, TournamentsPanel } from "./activities";
 
 export const metadata: Metadata = { title: "Panel del club", robots: { index: false, follow: false } };
@@ -176,7 +177,7 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
             undoSeconds={settings?.undo_seconds ?? 30}
           />
         ) : tab === "config" ? (
-          <Config clubId={staff.club.id} isOwner={staff.role === "owner"} plan={plan} />
+          <Config clubId={staff.club.id} isOwner={staff.role === "owner"} plan={plan} account={<Account staff={staff} />} />
         ) : tab === "clases" ? (
           <ClassesPanel clubId={staff.club.id} timeZone={tz} />
         ) : tab === "torneo" ? (

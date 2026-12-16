@@ -5,6 +5,7 @@ import { fillTemplate, TEMPLATE_LABEL, type TemplateKey } from "@/lib/whatsapp";
 import { saveClasses, saveClub, saveCourts, saveEquipment, saveHours, saveRates, saveRules, saveTemplates, saveTournaments, type SaveState } from "./config-actions";
 
 type Props = {
+  account?: React.ReactNode;
   readOnly: boolean;
   club: { name: string; city: string; color: string; accent: string; tagline: string; whatsapp: string };
   plan: "directa" | "club" | "arena";
@@ -64,6 +65,7 @@ export function ConfigForms(p: Props) {
         {p.plan !== "directa" && <><a href="#equipo">Equipo</a><a href="#clases">Clases</a></>}
         {p.plan === "arena" && <a href="#torneos">Torneos</a>}
         <a href="#textos">Textos de WhatsApp</a>
+        <a href="#cuenta">Mi cuenta</a>
       </nav>
       <div className="grid gap-5">
         {p.readOnly && <p className="p-note">Solo el propietario puede cambiar la configuración. Aquí ves cómo está hoy.</p>}
@@ -239,6 +241,7 @@ export function ConfigForms(p: Props) {
             </div>
           ))}
         </Section>
+        {p.account}
       </div>
     </div>
   );
