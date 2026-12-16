@@ -558,3 +558,48 @@ body {
 .panel .p-acc-member > span:first-child { display: grid; min-width: 0; } .panel .p-acc-member b { overflow-wrap: anywhere; }
 .panel .p-acc-member small { color: #7d898f; font-size: 12px; }
 .panel .p-acc-pw { display: grid; gap: 4px; justify-items: end; } .panel .p-acc-pw code { font-size: 17px; font-weight: 800; letter-spacing: .04em; color: #d4f53c; user-select: all; }
+
+/* Reportes */
+.panel .p-rep { display: grid; gap: 18px; padding-bottom: 40px; }
+.panel .p-rep-bar { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 16px; }
+.panel .p-rep-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.panel .p-rep-chip { padding: 8px 12px; border-radius: 999px; border: 1px solid #2c363c; font-size: 14px; font-weight: 700; color: #cfd6d9; }
+.panel .p-rep-chip[aria-current="true"] { background: #d4f53c; border-color: #d4f53c; color: #0d1114; }
+.panel .p-rep-range { display: flex; align-items: end; gap: 8px; }
+.panel .p-rep-range label { display: grid; gap: 4px; font-size: 12px; font-weight: 700; color: #9fb0b6; }
+.panel .p-rep-range .p-in { width: 150px; }
+.panel .p-rep-xls { margin-left: auto; text-decoration: none; display: inline-grid; place-items: center; align-self: end; }
+.panel .p-rep-kpis { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.panel .p-rep-kpi { display: grid; gap: 2px; align-content: start; padding: 14px 16px; border-radius: 14px; background: #161c20; border: 1px solid #222b30; }
+.panel .p-rep-kpi > span { font-size: 13px; font-weight: 700; color: #9fb0b6; }
+.panel .p-rep-kpi > b { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.panel .p-rep-kpi > small { font-size: 12px; color: #7d898f; }
+.panel .p-rep-kpi.lead { background: #1c2410; border-color: #3a4a14; } .panel .p-rep-kpi.lead > b { color: #d4f53c; }
+.panel .p-rep-d { font-size: 12px; font-weight: 800; color: #9fb0b6 !important; }
+.panel .p-rep-d.up { color: #8fe0a8 !important; } .panel .p-rep-d.down { color: #ffad8a !important; }
+.panel .p-rep-grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.panel .p-rep-card { padding: 16px 18px; border-radius: 16px; background: #12171a; border: 1px solid #222b30; min-width: 0; }
+.panel .p-rep-card h2 { font-size: 16px; font-weight: 800; margin-bottom: 10px; }
+.panel .p-rep-bars { display: grid; gap: 12px; }
+.panel .p-rep-bars li { display: grid; grid-template-columns: 92px 1fr; gap: 4px 10px; align-items: center; }
+.panel .p-rep-bars .lbl { font-weight: 700; font-size: 14px; }
+.panel .p-rep-bars .bar { height: 10px; border-radius: 6px; background: #222b30; overflow: hidden; }
+.panel .p-rep-bars .bar i { display: block; height: 100%; background: #d4f53c; border-radius: 6px; }
+.panel .p-rep-bars .val { grid-column: 2; font-size: 12px; color: #9fb0b6; font-variant-numeric: tabular-nums; }
+.panel .p-rep-list { display: grid; }
+.panel .p-rep-list li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #1f272b; font-size: 14px; }
+.panel .p-rep-list li b { font-variant-numeric: tabular-nums; }
+.panel .p-rep-list li.tot { border-bottom: 0; font-weight: 800; }
+.panel .p-rep-heat { display: grid; gap: 3px; margin-top: 10px; overflow-x: auto; }
+.panel .p-rep-heat > div { display: grid; grid-template-columns: 44px repeat(7, minmax(32px, 1fr)); gap: 3px; }
+.panel .p-rep-heat .hd span { font-size: 12px; font-weight: 700; color: #9fb0b6; text-align: center; }
+.panel .p-rep-heat [role="rowheader"] { font-size: 12px; color: #7d898f; font-variant-numeric: tabular-nums; align-self: center; }
+.panel .p-rep-heat [role="cell"] { height: 26px; border-radius: 5px; display: grid; place-items: center; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, #d4f53c calc(var(--v, 0) * 100%), #1b2226); color: #c3ccd0; }
+.panel .p-rep-heat [role="cell"].hi { color: #0d1114; }
+.panel .p-rep-heat [role="cell"].off { background: repeating-linear-gradient(135deg, #14191c 0 4px, #181e22 4px 8px); }
+@media (max-width: 640px) {
+  .panel .p-rep-xls { margin-left: 0; width: 100%; text-align: center; }
+  .panel .p-rep-range { width: 100%; } .panel .p-rep-range label { flex: 1; } .panel .p-rep-range .p-in { width: 100%; }
+  .panel .p-rep-kpi > b { font-size: 22px; }
+}
