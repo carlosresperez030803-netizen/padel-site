@@ -1,7 +1,7 @@
 -- Bloque 9 · Turnos fijos (P14) y su solicitud en línea con aprobación (P49).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(18);
+select plan(20);
 
 insert into auth.users (id, email, aud, role) values
   ('91111111-1111-4111-8111-111111111111', 'owner-ceiba-fijos@example.test', 'authenticated', 'authenticated'),
@@ -97,6 +97,13 @@ select pg_temp.as_user('91111111-1111-4111-8111-111111111111');
 select throws_ok(format($$select * from public.decide_fixed_slot(%L, false)$$, (select id from ids where k = 'sol')),
   'P0001', 'already_decided', 'una solicitud se decide una sola vez');
 reset role;
+
+-- Terminar un turno aprobado que aún no empieza libera sus fechas.
+select pg_temp.as_user('91111111-1111-4111-8111-111111111111');
+select lives_ok(format($$select public.set_fixed_slot_status(%L, 'ended')$$, (select id from ids where k = 'sol')), 'se puede terminar un turno que aún no empieza');
+reset role;
+select is((select count(*) from public.bookings where fixed_slot_id = (select id from ids where k = 'sol') and status = 'confirmed')::int, 0,
+  'terminar cancela sus fechas futuras');
 
 select * from finish();
 rollback;
