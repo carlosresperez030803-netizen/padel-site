@@ -672,3 +672,30 @@ body {
 .panel .p-promo-days { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
 .panel .p-promo-days legend { font-size: 12px; font-weight: 700; margin-bottom: 6px; padding: 0; }
 .panel .p-promo-days label, .panel .p-promo-check { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; }
+
+/* Cuadro del torneo (página del club y panel) */
+.bk { display: grid; gap: 12px; margin-top: 10px; }
+.bk-scroll { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x proximity; }
+.bk-round { flex: 0 0 230px; display: flex; flex-direction: column; scroll-snap-align: start; }
+.bk-round h4 { margin: 0 0 8px; font-size: 13px; font-weight: 800; opacity: .7; }
+.bk-round ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; justify-content: space-around; gap: 10px; flex: 1; }
+.bk-m { border: 1px solid var(--bk-line, rgba(127,127,127,.3)); border-radius: 12px; padding: 4px 0; background: var(--bk-card, transparent); }
+.bk-m.bye { opacity: .6; }
+.bk-p { display: flex; justify-content: space-between; gap: 8px; margin: 0; padding: 7px 12px; font-size: 14px; }
+.bk-p + .bk-p { border-top: 1px solid var(--bk-line, rgba(127,127,127,.3)); }
+.bk-p.won { font-weight: 800; }
+.bk-p.lost { opacity: .55; }
+.bk-p i { font-style: normal; }
+.bk-score { display: block; padding: 2px 12px 6px; font-size: 12px; opacity: .75; }
+.bk-champ { margin: 0; display: grid; gap: 2px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--bk-line, rgba(127,127,127,.3)); }
+.bk-champ span { font-size: 12px; font-weight: 800; opacity: .7; }
+.bk-champ b { font-size: 18px; }
+.plan { --bk-line: var(--line); --bk-card: var(--card); }
+.plan .pl-bk { margin-bottom: 22px; }
+.panel .p-bk { margin-top: 14px; border-top: 1px solid rgba(255,255,255,.08); padding-top: 12px; }
+.panel .p-bk > header { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 4px; }
+.panel .p-bk-gen { display: flex; gap: 10px; align-items: center; }
+.panel .p-bk-edit { display: block; margin: 2px 12px 6px; padding: 0; background: none; border: 0; font: inherit; font-size: 12px; font-weight: 700; text-decoration: underline; cursor: pointer; color: inherit; opacity: .85; }
+.panel .p-bk-form { display: grid; gap: 8px; padding: 8px 10px 10px; }
+.panel .p-bk-form .p-seg { display: grid; }
+.panel .p-bk-form .p-seg button { text-align: left; white-space: normal; }

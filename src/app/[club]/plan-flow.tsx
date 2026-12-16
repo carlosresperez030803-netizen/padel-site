@@ -18,6 +18,7 @@ import {
   type EquipmentOffer,
   type Hold,
 } from "./actions";
+import { Bracket, type BracketMatch } from "@/components/bracket";
 import { ArenaMap } from "./arena-map";
 
 // Club («¿Qué quieres reservar?») y Arena («¿En qué cancha quieres jugar?») comparten la misma
@@ -44,6 +45,7 @@ export type PlanTournament = {
   id: string; name: string; startsOn: string; description: string | null; entryCents: number;
   categories: { id: string; name: string; capacity: number; taken: number }[];
 };
+export type PlanBracket = { key: string; tournament: string; category: string; updatedAt: string; matches: BracketMatch[] };
 export type PlanPromo = { name: string; percentOff: number | null; amountOffCents: number | null; weekdays: number[]; starts: string; ends: string; validUntil: string | null };
 export type PlanHours = { weekday: number; opens: string; closes: string };
 type Day = { date: string; weekday: string; day: number; month: string; long: string };
@@ -67,11 +69,12 @@ export function PlanFlow(props: {
   tournaments: PlanTournament[];
   hours: PlanHours[];
   promos: PlanPromo[];
+  brackets: PlanBracket[];
 }) {
   const { variant, club, courts } = props;
   const arena = variant === "arena";
   const tabs: [string, string][] = [["canchas", "Canchas"], ["clases", "Clases"]];
-  if (arena && props.tournaments.length) tabs.push(["torneo", "Torneo"]);
+  if (arena && (props.tournaments.length || props.brackets.length)) tabs.push(["torneo", "Torneo"]);
   tabs.push(["fijo", "Turno fijo"]);
   const [tab, setTab] = useState("canchas");
 
@@ -103,7 +106,7 @@ export function PlanFlow(props: {
         </nav>
         {tab === "canchas" && <CourtBooking {...props} />}
         {tab === "clases" && <Classes club={club} classes={props.classes} sessions={props.sessions} />}
-        {tab === "torneo" && <Tournaments tournaments={props.tournaments} />}
+        {tab === "torneo" && <Tournaments tournaments={props.tournaments} brackets={props.brackets} tz={club.timeZone} />}
         {tab === "fijo" && <FixedRequest club={club} hours={props.hours} />}
       </div>
     </div>
@@ -557,7 +560,7 @@ function Classes({ club, classes, sessions }: { club: PlanClub; classes: PlanCla
 }
 
 // ─── Torneos por parejas (Arena) ────────────────────────────────────────────
-function Tournaments({ tournaments }: { tournaments: PlanTournament[] }) {
+function Tournaments({ tournaments, brackets, tz }: { tournaments: PlanTournament[]; brackets: PlanBracket[]; tz: string }) {
   const [cat, setCat] = useState<string | null>(null);
   const [p1, setP1] = useState("");
   const [p2, setP2] = useState("");
@@ -581,6 +584,14 @@ function Tournaments({ tournaments }: { tournaments: PlanTournament[] }) {
   return (
     <main className="pl-main one">
       <div>
+        {brackets.map((b) => (
+          <section key={b.key} className="pl-bk">
+            <h2 className="pl-h2">{b.tournament} · {b.category}</h2>
+            <p className="pl-muted">Resultados capturados por el club. Última actualización: {new Intl.DateTimeFormat("es-MX", { timeZone: tz, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(b.updatedAt))}</p>
+            <Bracket matches={b.matches} />
+          </section>
+        ))}
+        {tournaments.length > 0 && <>
         {tournaments.map((t) => (
           <section key={t.id}>
             <h2 className="pl-h2">{t.name}</h2>
@@ -614,6 +625,7 @@ function Tournaments({ tournaments }: { tournaments: PlanTournament[] }) {
             <button className="pl-cta w-full" disabled={pending || !cat}>{pending ? "Inscribiendo…" : cat ? "Inscribir pareja" : "Elige una categoría"}</button>
           </form>
         )}
+        </>}
       </div>
     </main>
   );

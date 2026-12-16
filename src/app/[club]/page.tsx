@@ -5,7 +5,7 @@ import { io } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
 import { nextDays } from "@/lib/format";
 import { BookingFlow } from "./booking-flow";
-import { PlanFlow } from "./plan-flow";
+import { PlanFlow, type PlanBracket } from "./plan-flow";
 
 export const metadata: Metadata = { title: "Reserva tu cancha" };
 
@@ -47,7 +47,7 @@ async function ClubBooking({ params }: { params: PageProps<"/[club]">["params"] 
     );
   }
 
-  const [{ data: courts }, { data: classes }, { data: sessions }, tournamentsRes, boardRes, { data: hours }, { data: promos }, { data: hasCodes }] = await Promise.all([
+  const [{ data: courts }, { data: classes }, { data: sessions }, tournamentsRes, boardRes, { data: hours }, { data: promos }, { data: hasCodes }, bracketsRes] = await Promise.all([
     supabase.from("courts").select("id, label, is_covered, description, assign_order").eq("venue_id", club.venue_id).eq("is_active", true).order("assign_order").order("label"),
     supabase.from("classes").select("id, title, coach, level, duration_minutes, price_cents, court_id, weekday, starts_at").eq("club_id", club.club_id).eq("is_active", true).order("weekday").order("starts_at"),
     supabase.rpc("class_sessions", { p_club_id: club.club_id, p_days: 14 }),
@@ -58,9 +58,18 @@ async function ClubBooking({ params }: { params: PageProps<"/[club]">["params"] 
     supabase.from("opening_hours").select("weekday, opens_at, closes_at").eq("venue_id", club.venue_id),
     supabase.rpc("public_promotions", { p_club_id: club.club_id }),
     supabase.rpc("club_has_promo_codes", { p_club_id: club.club_id }),
+    club.plan === "arena" ? supabase.rpc("club_brackets", { p_club_id: club.club_id }) : Promise.resolve({ data: [] }),
   ]);
   const courtLabel = new Map((courts ?? []).map((c) => [c.id, c.label]));
   const board = boardRes.data ?? [];
+  // Un cuadro por categoría; la hora mostrada es la del último resultado capturado.
+  const brackets = new Map<string, PlanBracket>();
+  for (const m of (bracketsRes.data ?? []) as { tournament: string; category_id: string; category: string; round: number; slot: number; pair1: string | null; pair2: string | null; is_bye: boolean; winner: number | null; score: string | null; updated_at: string }[]) {
+    const b = brackets.get(m.category_id) ?? { key: m.category_id, tournament: m.tournament, category: m.category, updatedAt: m.updated_at, matches: [] };
+    if (m.updated_at > b.updatedAt) b.updatedAt = m.updated_at;
+    b.matches.push({ id: `${m.category_id}-${m.round}-${m.slot}`, round: m.round, slot: m.slot, pair1: m.pair1, pair2: m.pair2, isBye: m.is_bye, winner: m.winner === 1 ? 1 : m.winner === 2 ? 2 : null, score: m.score });
+    brackets.set(m.category_id, b);
+  }
 
   return (
     <PlanFlow
@@ -80,6 +89,7 @@ async function ClubBooking({ params }: { params: PageProps<"/[club]">["params"] 
         promoCodes: hasCodes === true,
       }}
       days={days}
+      brackets={[...brackets.values()]}
       promos={(promos ?? []).map((p) => ({
         name: p.name, percentOff: p.percent_off, amountOffCents: p.amount_off_cents, weekdays: p.weekdays,
         starts: p.starts_time.slice(0, 5), ends: p.ends_time.slice(0, 5), validUntil: p.valid_until,

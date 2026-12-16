@@ -1,4 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
+import { Bracket } from "@/components/bracket";
+import { GenerateBracket, MatchEditor } from "./bracket-forms";
 import { capitalizeFirst, money, timeIn } from "@/lib/format";
 import { CancelEnrollmentButton, PaidToggle } from "./activity-buttons";
 
@@ -59,11 +61,13 @@ export async function ClassesPanel({ clubId, timeZone }: { clubId: string; timeZ
 /** Torneos (Arena): parejas inscritas por categoría y su pago. */
 export async function TournamentsPanel({ clubId }: { clubId: string }) {
   const supabase = await createClient();
-  const [{ data: tournaments }, { data: cats }, { data: entries }] = await Promise.all([
+  const [{ data: tournaments }, { data: cats }, { data: entries }, { data: matches }] = await Promise.all([
     supabase.from("tournaments").select("id, name, starts_on, entry_cents, registration_open").eq("club_id", clubId).order("starts_on"),
     supabase.from("tournament_categories").select("id, tournament_id, name, capacity").eq("club_id", clubId).order("name"),
     supabase.from("tournament_entries").select("id, category_id, player1, player2, contact_phone, code, paid, created_at").eq("club_id", clubId).order("created_at"),
+    supabase.from("tournament_matches").select("id, category_id, round, slot, entry1_id, entry2_id, is_bye, winner_id, score").eq("club_id", clubId),
   ]);
+  const pairName = new Map((entries ?? []).map((e) => [e.id, `${e.player1} / ${e.player2}`]));
   if (!tournaments?.length) return <p className="p-muted">Todavía no hay torneos. El propietario los da de alta en Configuración.</p>;
   const fmt = new Intl.DateTimeFormat("es-MX", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
 
@@ -100,6 +104,32 @@ export async function TournamentsPanel({ clubId }: { clubId: string }) {
                 );
               })}
             </div>
+            {tc.map((c) => {
+              const ms = (matches ?? []).filter((m) => m.category_id === c.id);
+              const pairs = all.filter((e) => e.category_id === c.id).length;
+              const started = ms.some((m) => m.winner_id && !m.is_bye);
+              const name = (id: string | null) => (id ? pairName.get(id) ?? null : null);
+              return (
+                <div key={c.id} className="p-bk">
+                  <header>
+                    <b>Cuadro · {c.name}</b>
+                    {!started && <GenerateBracket categoryId={c.id} again={ms.length > 0} pairs={pairs} />}
+                  </header>
+                  {ms.length === 0 ? <small className="p-muted">{pairs < 2 ? "Se arma cuando haya al menos 2 parejas." : "Cuando cierren las inscripciones, arma el cuadro: el orden se sortea y las parejas sobrantes descansan en la primera ronda."}</small> : (
+                    <Bracket
+                      matches={ms.map((m) => ({
+                        id: m.id, round: m.round, slot: m.slot, pair1: name(m.entry1_id), pair2: name(m.entry2_id), isBye: m.is_bye,
+                        winner: m.winner_id ? (m.winner_id === m.entry1_id ? 1 : 2) : null, score: m.score,
+                      }))}
+                      editor={(b) => {
+                        const m = ms.find((x) => x.id === b.id)!;
+                        return <MatchEditor matchId={m.id} e1={m.entry1_id} e2={m.entry2_id} n1={b.pair1} n2={b.pair2} winner={m.winner_id} score={m.score} />;
+                      }}
+                    />
+                  )}
+                </div>
+              );
+            })}
           </section>
         );
       })}

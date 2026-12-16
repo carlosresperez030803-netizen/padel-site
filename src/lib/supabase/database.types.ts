@@ -463,6 +463,44 @@ isOneToOne: false
       referencedColumns: ["club_id","id"]
     }
                   ]
+                },"tournament_matches": {
+                  Row: {
+                    "category_id": string,"club_id": string,"entry1_id": string | null,"entry2_id": string | null,"id": string,"is_bye": boolean,"round": number,"score": string | null,"slot": number,"updated_at": string,"updated_by": string | null,"winner_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category_id": string,"club_id": string,"entry1_id"?: string | null,"entry2_id"?: string | null,"id"?: string,"is_bye"?: boolean,"round": number,"score"?: string | null,"slot": number,"updated_at"?: string,"updated_by"?: string | null,"winner_id"?: string | null
+                  }
+                  Update: {
+                    "category_id"?: string,"club_id"?: string,"entry1_id"?: string | null,"entry2_id"?: string | null,"id"?: string,"is_bye"?: boolean,"round"?: number,"score"?: string | null,"slot"?: number,"updated_at"?: string,"updated_by"?: string | null,"winner_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "tournament_matches_club_id_category_id_fkey"
+      columns: ["club_id","category_id"]
+isOneToOne: false
+      referencedRelation: "tournament_categories"
+      referencedColumns: ["club_id","id"]
+    },{
+      foreignKeyName: "tournament_matches_entry1_id_fkey"
+      columns: ["entry1_id"]
+isOneToOne: false
+      referencedRelation: "tournament_entries"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tournament_matches_entry2_id_fkey"
+      columns: ["entry2_id"]
+isOneToOne: false
+      referencedRelation: "tournament_entries"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tournament_matches_winner_id_fkey"
+      columns: ["winner_id"]
+isOneToOne: false
+      referencedRelation: "tournament_entries"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"tournaments": {
                   Row: {
                     "club_id": string,"created_at": string,"description": string | null,"entry_cents": number,"id": string,"name": string,"registration_open": boolean,"starts_on": string
@@ -536,6 +574,11 @@ isOneToOne: false
 "close_cash_day":
 { Args: { "p_club_id": string,"p_date": string,"p_declared": Json,"p_note"?: string,"p_notes"?: Json }; Returns: string
                            },
+"club_brackets":
+{ Args: { "p_club_id": string }; Returns: {
+              "category": string,"category_id": string,"is_bye": boolean,"pair1": string,"pair2": string,"round": number,"score": string,"slot": number,"starts_on": string,"tournament": string,"tournament_id": string,"updated_at": string,"winner": number
+            }[]
+                           },
 "club_has_promo_codes":
 { Args: { "p_club_id": string }; Returns: boolean
                            },
@@ -561,6 +604,9 @@ isOneToOne: false
                            },
 "enroll_class":
 { Args: { "p_class_id": string,"p_player_name": string,"p_player_phone": string,"p_session_date": string }; Returns: string
+                           },
+"generate_bracket":
+{ Args: { "p_category_id": string,"p_entry_ids"?: (string)[] }; Returns: number
                            },
 "get_cash_day":
 { Args: { "p_club_id": string,"p_date": string }; Returns: {
@@ -609,6 +655,9 @@ isOneToOne: false
 { Args: { "p_club_id": string }; Returns: {
               "amount_off_cents": number,"ends_time": string,"name": string,"percent_off": number,"starts_time": string,"valid_until": string,"weekdays": (number)[]
             }[]
+                           },
+"record_match_result":
+{ Args: { "p_match_id": string,"p_score": string,"p_winner_id": string }; Returns: undefined
                            },
 "record_payment":
 { Args: { "p_amount_cents": number,"p_booking_id": string,"p_idempotency_key": string,"p_method": Database["public"]['Enums']["payment_method"] }; Returns: string
