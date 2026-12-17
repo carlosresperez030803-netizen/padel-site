@@ -766,3 +766,10 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
 }
+
+/* Altas y bajas de parejas */
+.panel .p-pair-act { display: flex; gap: 6px; align-items: center; flex: none; flex-wrap: wrap; justify-content: flex-end; }
+.panel .p-pair-x { font-size: 12px; color: #ff8a7a; background: none; border: 0; padding: 6px 4px; text-decoration: underline; text-underline-offset: 2px; }
+.panel .p-pair-x:disabled { opacity: .5; }
+.panel .p-pair-add { margin-top: 10px; display: grid; gap: 6px; justify-items: start; }
+.panel .p-pair-form { margin-top: 10px; display: grid; gap: 8px; padding: 12px; border: 1px solid rgba(255,255,255,.1); border-radius: 12px; background: rgba(255,255,255,.03); }

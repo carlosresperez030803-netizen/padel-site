@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { Bracket } from "@/components/bracket";
-import { GenerateBracket, MatchEditor } from "./bracket-forms";
+import { AddPair, GenerateBracket, MatchEditor, RemovePair } from "./bracket-forms";
 import { capitalizeFirst, money, timeIn } from "@/lib/format";
 import { CancelEnrollmentButton, PaidToggle } from "./activity-buttons";
 
@@ -86,6 +86,8 @@ export async function TournamentsPanel({ clubId }: { clubId: string }) {
             <div className="grid gap-3 lg:grid-cols-3">
               {tc.map((c) => {
                 const list = all.filter((e) => e.category_id === c.id);
+                const cm = (matches ?? []).filter((m) => m.category_id === c.id);
+                const locked = cm.some((m) => m.winner_id && !m.is_bye);
                 return (
                   <div key={c.id} className="p-act-s">
                     <p><b>{c.name}</b><span>{list.length} de {c.capacity}</span></p>
@@ -95,11 +97,16 @@ export async function TournamentsPanel({ clubId }: { clubId: string }) {
                         {list.map((e) => (
                           <li key={e.id}>
                             <span>{e.player1} y {e.player2}<small>{e.contact_phone.replace(/^\+52/, "")} · {e.code}</small></span>
-                            <PaidToggle id={e.id} paid={e.paid} />
+                            <span className="p-pair-act">
+                              <PaidToggle id={e.id} paid={e.paid} />
+                              {!locked && <RemovePair entryId={e.id} name={`${e.player1} y ${e.player2}`} hasBracket={cm.length > 0} />}
+                            </span>
                           </li>
                         ))}
                       </ul>
                     )}
+                    <AddPair categoryId={c.id} full={list.length >= c.capacity} locked={locked} />
+                    {locked && <small className="p-muted">El cuadro ya tiene resultados: las parejas quedan fijas.</small>}
                   </div>
                 );
               })}

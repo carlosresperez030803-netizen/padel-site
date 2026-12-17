@@ -693,6 +693,12 @@ isOneToOne: false
 "save_promotion":
 { Args: { "p_amount_off_cents": number,"p_club_id": string,"p_code": string,"p_ends_time": string,"p_id": string,"p_kind": string,"p_max_uses": number,"p_name": string,"p_once_per_phone": boolean,"p_percent_off": number,"p_starts_time": string,"p_valid_from": string,"p_valid_until": string,"p_weekdays": (number)[] }; Returns: string
                            },
+"staff_add_pair":
+{ Args: { "p_category_id": string,"p_contact_phone": string,"p_player1": string,"p_player2": string }; Returns: string
+                           },
+"staff_remove_pair":
+{ Args: { "p_entry_id": string }; Returns: undefined
+                           },
 "set_entry_paid":
 { Args: { "p_entry_id": string,"p_paid": boolean }; Returns: undefined
                            },

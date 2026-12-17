@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { generateBracket, recordResult } from "./bracket-actions";
+import { addPair, generateBracket, recordResult, removePair } from "./bracket-actions";
 
 export function GenerateBracket({ categoryId, again, pairs }: { categoryId: string; again: boolean; pairs: number }) {
   const [pending, start] = useTransition();
@@ -46,5 +46,59 @@ export function MatchEditor({ matchId, e1, e2, n1, n2, winner, score }: {
       </div>
       {err && <small className="p-fx-warn">{err}</small>}
     </div>
+  );
+}
+
+/** Alta de pareja desde el panel: un formulario corto que se abre en la categoría. */
+export function AddPair({ categoryId, full, locked }: { categoryId: string; full: boolean; locked: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pending, start] = useTransition();
+  if (locked) return null;
+  if (!open) {
+    return (
+      <div className="p-pair-add">
+        <button type="button" className="mp" disabled={full} onClick={() => { setMsg(null); setOpen(true); }}>
+          {full ? "Categoría llena" : "+ Agregar pareja"}
+        </button>
+        {msg?.ok && <small role="status" className="p-muted">{msg.text}</small>}
+      </div>
+    );
+  }
+  return (
+    <form className="p-pair-form" onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}
+      onSubmit={(e) => {
+        e.preventDefault();
+        const f = new FormData(e.currentTarget);
+        start(async () => {
+          const r = await addPair({ categoryId, player1: String(f.get("p1") ?? ""), player2: String(f.get("p2") ?? ""), phone: String(f.get("phone") ?? "") });
+          setMsg({ ok: r.ok, text: r.message });
+          if (r.ok) setOpen(false);
+        });
+      }}>
+      <input name="p1" className="p-in" required minLength={2} maxLength={80} placeholder="Jugador 1" aria-label="Jugador 1" autoFocus />
+      <input name="p2" className="p-in" required minLength={2} maxLength={80} placeholder="Jugador 2" aria-label="Jugador 2" />
+      <input name="phone" className="p-in" required inputMode="tel" placeholder="WhatsApp de contacto" aria-label="WhatsApp de contacto" />
+      <div className="p-fx-actions">
+        <button type="submit" className="p-cta" disabled={pending}>{pending ? "Inscribiendo…" : "Inscribir"}</button>
+        <button type="button" className="mp" onClick={() => setOpen(false)}>Cancelar</button>
+      </div>
+      {msg && !msg.ok && <small role="alert" className="p-fx-warn">{msg.text}</small>}
+    </form>
+  );
+}
+
+export function RemovePair({ entryId, name, hasBracket }: { entryId: string; name: string; hasBracket: boolean }) {
+  const [pending, start] = useTransition();
+  const [err, setErr] = useState<string | null>(null);
+  return (
+    <>
+      <button type="button" className="p-pair-x" disabled={pending} aria-label={`Dar de baja a ${name}`} title="Dar de baja"
+        onClick={() => {
+          const ask = `¿Dar de baja a ${name}?${hasBracket ? " El cuadro de esta categoría se borra para volver a armarlo." : ""}`;
+          if (confirm(ask)) start(async () => { const r = await removePair({ entryId }); if (!r.ok) setErr(r.message); });
+        }}>{pending ? "…" : "Dar de baja"}</button>
+      {err && <small role="alert" className="p-fx-warn">{err}</small>}
+    </>
   );
 }
