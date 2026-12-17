@@ -712,3 +712,57 @@ body {
 .legal-back { font-weight: 700; text-decoration: none !important; }
 .pl-legal, .d-legal { display: block; text-align: center; font-size: 13px; opacity: .7; padding: 18px 0 28px; text-decoration: underline; }
 .plan .pl-privacy { font-size: 13px; margin: 6px 0 0; } .plan .pl-privacy a { text-decoration: underline; }
+
+/* ─── Teclado y acabado (las 3 versiones y el panel) ────────────────────── */
+/* Saltar directo a reservar: invisible hasta que llega el foco con Tab. */
+.skip { position: absolute; left: 12px; top: -60px; z-index: 50; padding: 10px 16px; border-radius: 10px; font-weight: 800; font-size: 14px;
+  background: #111; color: #fff; box-shadow: 0 10px 30px -10px rgba(0,0,0,.5); transition: top .15s ease; }
+.skip:focus { top: 12px; outline: 3px solid #9be3bd; outline-offset: 2px; }
+
+/* Anillo de foco uniforme: se ve en claro y en oscuro, sin mover el diseño. */
+.directa :is(button, a, input, select, textarea, [tabindex]):focus-visible { outline: 3px solid color-mix(in srgb, var(--brand) 55%, white); outline-offset: 2px; }
+.plan :is(button, a, input, select, textarea, [tabindex], .am-court):focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.panel :is(button, a, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid #d4f53c; outline-offset: 2px; }
+.directa :is(button, a, input):focus:not(:focus-visible), .plan :is(button, a, input):focus:not(:focus-visible) { outline: 0; }
+
+/* Pasos numerados: al entrar se ve qué hacer primero. */
+.directa h2.d-q { font-size: 16px; line-height: 1.3; margin: 22px 0 10px; letter-spacing: 0; }
+.plan .pl-step { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; margin: 22px 0 10px; letter-spacing: -.01em; }
+.plan .pl-step:first-child { margin-top: 6px; }
+.plan .pl-step i { font-style: normal; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-size: 12px; font-weight: 800;
+  background: var(--soft); color: var(--mut); border: 1px solid var(--line); }
+.plan.pa .pl-step { font: 700 18px/1.2 var(--font-barlow); letter-spacing: .01em; }
+.plan .pl-days { margin-top: 0; }
+
+/* Pista en el botón deshabilitado: dice qué falta en lugar de un guion. */
+.plan .pl-hint, .directa .d-hint { font-size: 13px; font-weight: 600; color: var(--mut, #6b7a72); max-width: 16ch; line-height: 1.3; }
+
+/* Esqueleto mientras cargan los horarios, en lugar de texto suelto. */
+.plan .pl-skel, .directa .d-skel { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+@media (min-width: 768px) { .plan .pl-skel, .directa .d-skel { grid-template-columns: repeat(6, 1fr); } }
+.plan .pl-skel i, .directa .d-skel i { height: 52px; border-radius: 12px; background: linear-gradient(90deg, var(--soft, #eef2ef) 0 40%, color-mix(in srgb, var(--soft, #eef2ef) 40%, white) 50%, var(--soft, #eef2ef) 60% 100%);
+  background-size: 300% 100%; animation: skel 1.2s ease-in-out infinite; }
+.plan.pa .pl-skel i { background: linear-gradient(90deg, rgba(255,255,255,.04) 0 40%, rgba(255,255,255,.09) 50%, rgba(255,255,255,.04) 60% 100%); background-size: 300% 100%; }
+@keyframes skel { from { background-position: 100% 0; } to { background-position: 0 0; } }
+
+/* Respuesta táctil al pulsar, y el elegido se nota al instante. */
+.plan :is(.pl-days, .pl-hours, .pl-hourbar, .pl-courts, .pl-seg, .pl-list) button, .directa :is(.d-day, .d-h, .d-dur button) {
+  transition: transform .12s ease, background-color .15s ease, border-color .15s ease, box-shadow .15s ease, color .15s ease; }
+.plan :is(.pl-days, .pl-hours, .pl-hourbar, .pl-courts, .pl-seg, .pl-list) button:not(:disabled):active, .directa :is(.d-day, .d-h, .d-dur button):not(:disabled):active { transform: scale(.97); }
+.plan :is(.pl-days, .pl-hours, .pl-hourbar, .pl-courts) button:not(:disabled):not([aria-pressed=true]):hover { border-color: color-mix(in srgb, var(--on) 60%, var(--line)); }
+.plan .pl-hold, .directa .d-assign { animation: rise .22s ease-out; }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Agenda del panel: los espacios libres también se eligen con teclado. */
+.panel .ag-slot { position: absolute; left: 0; right: 0; border: 0; background: transparent; border-radius: 8px; z-index: 0; }
+.panel .ag-slot:hover { background: rgba(212,245,60,.06); }
+.panel .ag-slot:focus-visible { background: rgba(212,245,60,.12); outline: 2px solid #d4f53c; outline-offset: -2px; }
+.panel .agb .blk { z-index: 1; }
+
+/* Atajos del panel */
+.panel .p-keys { margin-top: 10px; font-size: 12px; color: #8d978f; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.panel kbd, .p-kbd { font: 700 11px/1 var(--font-manrope); padding: 3px 6px; border-radius: 5px; border: 1px solid rgba(255,255,255,.18); border-bottom-width: 2px; background: rgba(255,255,255,.06); color: #e7ece9; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+}

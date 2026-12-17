@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { timeIn } from "@/lib/format";
+import { useRoving } from "@/lib/use-roving";
 import { BookingSheet, type Payment } from "./booking-sheet";
 import { BlockSheet } from "./block-sheet";
 import { NewBookingSheet, type Draft } from "./new-booking-sheet";
@@ -64,17 +65,52 @@ export function AgendaGrid({ isToday, aside, reception, courts, bookings, timeZo
     (b) => b.status !== "hold" || (now > 0 && b.hold_expires_at !== null && new Date(b.hold_expires_at).getTime() > now),
   );
   const current = visible.find((b) => b.id === selected) ?? null;
+  const gridRef = useRoving<HTMLDivElement>({ selector: ".ag-slot, .blk", spatial: true });
+  const sideRef = useRef<HTMLDivElement>(null);
+  // Para devolver el foco al cerrar: la clave del botón que abrió la ficha.
+  const [returnTo, setReturnTo] = useState<string | null>(null);
+  const open = Boolean(current || draft);
+
+  // Ficha abierta: el foco entra en ella; Esc la cierra y devuelve el foco a donde estaba.
+  useEffect(() => {
+    if (!open) return;
+    // La acción principal de la ficha; si no hay, el primer campo.
+    const sheet = sideRef.current?.querySelector(".p-sheet-wrap");
+    const first = sheet?.querySelector<HTMLElement>(".p-cta:not(:disabled)") ?? sheet?.querySelector<HTMLElement>("input, select, textarea, button:not([aria-label=Cerrar])");
+    first?.focus({ preventScroll: true });
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== "Escape") return;
+      setSelected(null);
+      setDraft(null);
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, selected, draft?.startsAt, draft?.courtId]);
+  useEffect(() => {
+    if (open || !returnTo) return;
+    gridRef.current?.querySelector<HTMLElement>(`[data-k="${returnTo}"]`)?.focus({ preventScroll: true });
+  }, [open, returnTo, gridRef]);
+
+  // Espacios libres como botones, para recepción con teclado: uno por cada tramo sin reserva y por venir.
+  const step = reception.granularity / 60;
+  const slotStarts = Array.from({ length: Math.round((closes - opens) / step) }, (_, i) => opens + i * step);
+  const slotIso = (h: number) =>
+    `${reception.date}T${String(Math.floor(h)).padStart(2, "0")}:${String(Math.round((h % 1) * 60)).padStart(2, "0")}:00${reception.utcOffset}`;
+  const busy = (courtId: string, h: number) => {
+    const a = Date.parse(slotIso(h)), z = a + reception.granularity * 60_000;
+    return visible.some((b) => b.court_id === courtId && Date.parse(b.starts_at) < z && Date.parse(b.ends_at) > a);
+  };
 
   // P66 · Tocar un espacio libre abre la captura con esa cancha y esa hora.
   function pickSlot(e: React.MouseEvent<HTMLDivElement>, court: { id: string; label: string }) {
     if (e.target !== e.currentTarget) return;
     const y = e.clientY - e.currentTarget.getBoundingClientRect().top;
-    const step = reception.granularity / 60;
-    const h = opens + Math.floor(y / PX / step) * step;
-    const hh = String(Math.floor(h)).padStart(2, "0");
-    const mm = String(Math.round((h % 1) * 60)).padStart(2, "0");
-    const startsAt = `${reception.date}T${hh}:${mm}:00${reception.utcOffset}`;
+    openDraft(court, opens + Math.floor(y / PX / step) * step);
+  }
+  function openDraft(court: { id: string; label: string }, h: number) {
+    const startsAt = slotIso(h);
     if (now > 0 && Date.parse(startsAt) <= now) return;
+    setReturnTo(`${court.id}-${h}`);
     setSelected(null);
     setDraft({ courtId: court.id, courtLabel: court.label, startsAt });
   }
@@ -82,7 +118,7 @@ export function AgendaGrid({ isToday, aside, reception, courts, bookings, timeZo
   return (
     <div className="p-agenda">
       <div className="min-w-0">
-      <div className="agw" style={{ gridTemplateColumns: `40px repeat(${courts.length}, minmax(0, 1fr))` }}>
+      <div className="agw" ref={gridRef} role="group" aria-label="Agenda del día: flechas para moverte, Enter para abrir" style={{ gridTemplateColumns: `40px repeat(${courts.length}, minmax(0, 1fr))` }}>
         {isToday && now > 0 && (() => {
           const h = hourOf(new Date(now).toISOString());
           if (h < opens || h > closes) return null;
@@ -107,6 +143,13 @@ export function AgendaGrid({ isToday, aside, reception, courts, bookings, timeZo
                 return <span className="blk ghost" style={{ top: (s - opens) * PX, height: PX - 3 }} aria-hidden="true"><b>Nueva</b><small>{timeIn(draft.startsAt, timeZone)}</small></span>;
               })()}
               {!c.is_active && <span className="mtx">Mantenimiento</span>}
+              {c.is_active && now > 0 && slotStarts.map((h) =>
+                Date.parse(slotIso(h)) <= now || busy(c.id, h) ? null : (
+                  <button key={h} type="button" className="ag-slot" tabIndex={-1} data-k={`${c.id}-${h}`}
+                    style={{ top: (h - opens) * PX, height: step * PX - 1 }}
+                    aria-label={`Cancha ${c.label}, ${timeIn(slotIso(h), timeZone)} libre: apartar`}
+                    onClick={() => openDraft(c, h)} />
+                ))}
               {visible
                 .filter((b) => b.court_id === c.id)
                 .map((b) => {
@@ -135,7 +178,9 @@ export function AgendaGrid({ isToday, aside, reception, courts, bookings, timeZo
                     <button
                       key={b.id}
                       type="button"
-                      onClick={() => { setDraft(null); setSelected(b.status === "hold" ? null : b.id); }}
+                      tabIndex={-1}
+                      data-k={b.id}
+                      onClick={() => { setReturnTo(b.id); setDraft(null); setSelected(b.status === "hold" ? null : b.id); }}
                       className={`blk ${kind} ${selected === b.id ? "sel" : ""}`}
                       style={{ top: (s - opens) * PX, height: Math.max(18, (e - s) * PX - 3) }}
                       aria-label={b.status === "blocked" ? `Cancha cerrada: ${b.status_reason}` : b.status === "hold" ? `En retención, ${timeIn(b.starts_at, timeZone)}` : `${b.player_name}, ${timeIn(b.starts_at, timeZone)}`}
@@ -159,12 +204,13 @@ export function AgendaGrid({ isToday, aside, reception, courts, bookings, timeZo
         <li className="c-blk">Cancha cerrada</li>
       </ul>
       <p className="p-muted mt-2 text-[13px]">Toca un espacio libre para apartar por teléfono o mostrador, una reserva para cobrar o cancelar, y una cancha cerrada para reabrirla.</p>
+      <p className="p-keys" aria-hidden="true"><span><kbd>Tab</kbd> entra a la agenda</span><span><kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> te mueves</span><span><kbd>Enter</kbd> abre</span><span><kbd>Esc</kbd> cierra</span></p>
 
       {(current || draft) && <div className="h-80 lg:hidden" aria-hidden="true" />}
       </div>
 
       {/* Celular y iPad: avisos arriba y ficha flotante abajo. PC: columna derecha. */}
-      <div className="p-agenda-side">
+      <div className="p-agenda-side" ref={sideRef}>
       {draft && !current && (
         <div className="p-sheet-wrap">
           <div className="mx-auto max-w-3xl">

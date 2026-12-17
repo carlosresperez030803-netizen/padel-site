@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { ClubHero, Steps } from "@/components/club-hero";
 import { money, timeIn } from "@/lib/format";
+import { useRoving } from "@/lib/use-roving";
 import { getSlots, holdCourt, releaseHold, retryHold, submitBooking, type Hold, type Slot } from "./actions";
 
 type Club = {
@@ -42,6 +43,16 @@ export function BookingFlow({ club, days }: { club: Club; days: Day[] }) {
   const [accepted, setAccepted] = useState(false);
   const [pending, startTransition] = useTransition();
   const retrying = useRef(false);
+  const daysRef = useRoving<HTMLDivElement>({ activate: true });
+  const durRef = useRoving<HTMLDivElement>({ activate: true });
+  const hoursRef = useRoving<HTMLDivElement>();
+  const nameRef = useRef<HTMLInputElement>(null);
+  const firstStep = useRef(true);
+  useEffect(() => {
+    if (firstStep.current) { firstStep.current = false; return; }
+    if (step === "datos") nameRef.current?.focus();
+    else document.querySelector<HTMLElement>(".d-hours [aria-pressed=true]")?.focus({ preventScroll: true });
+  }, [step]);
   const holdRef = useRef<Hold | null>(null);
   useEffect(() => {
     holdRef.current = hold;
@@ -162,11 +173,11 @@ export function BookingFlow({ club, days }: { club: Club; days: Day[] }) {
     step === "hora" ? (
       <>
         <div className="t">
-          <b>{price != null ? money(price) : "—"}</b><small>MXN</small>
-          <div>{deposit > 0 ? `Anticipo ${money(deposit)}` : "\u00a0"}</div>
+          {price != null && hold ? <><b>{money(price)}</b><small>MXN</small>
+          <div>{deposit > 0 ? `Anticipo ${money(deposit)}` : "\u00a0"}</div></> : <span className="d-hint">Elige día y hora</span>}
         </div>
         <button type="button" className="d-cta" disabled={!hold || pending} onClick={() => { setError(null); setStep("datos"); }}>
-          Continuar →
+          Continuar
         </button>
       </>
     ) : (
@@ -192,7 +203,7 @@ export function BookingFlow({ club, days }: { club: Club; days: Day[] }) {
           lead={`${cityShort ? `En ${cityShort}. ` : ""}Elige la hora y te guardamos la cancha mientras completas tus datos.`}
         />
 
-        <main className="d-main flex-1 px-[18px] pb-32 md:pb-14">
+        <main id="reservar" className="d-main flex-1 px-[18px] pb-32 md:pb-14">
           <div className="min-w-0">
           <Steps current={step === "hora" ? 1 : 2} />
           {step === "hora" ? (
@@ -202,7 +213,7 @@ export function BookingFlow({ club, days }: { club: Club; days: Day[] }) {
                 <span>{cityShort ? `Hora de ${cityShort}` : "Hora del club"}</span>
               </div>
               <div className="-mx-[18px] overflow-x-auto px-[18px] [scrollbar-width:none] md:mx-0 md:overflow-visible md:px-0">
-                <div className="grid auto-cols-[calc((100%-24px)/5)] grid-flow-col gap-1.5 md:grid-flow-row md:grid-cols-7 md:gap-2">
+                <div ref={daysRef} role="group" aria-label="Día" className="grid auto-cols-[calc((100%-24px)/5)] grid-flow-col gap-1.5 md:grid-flow-row md:grid-cols-7 md:gap-2">
                   {days.map((d, i) => (
                     <button key={d.date} type="button" aria-pressed={day === d.date} onClick={() => changeDay(d.date)}
                       className={`d-day ${day === d.date ? "d-on" : ""}`}>
@@ -213,20 +224,20 @@ export function BookingFlow({ club, days }: { club: Club; days: Day[] }) {
                 </div>
               </div>
 
-              <div className="d-dur" style={{ gridTemplateColumns: `repeat(${club.durations.length}, 1fr)` }}>
+              <div ref={durRef} role="group" aria-label="Duración" className="d-dur" style={{ gridTemplateColumns: `repeat(${club.durations.length}, 1fr)` }}>
                 {club.durations.map((m) => (
                   <button key={m} type="button" aria-pressed={duration === m} onClick={() => changeDuration(m)}>{m} min</button>
                 ))}
               </div>
 
-              <div className="d-q">¿A qué hora quieres jugar?</div>
+              <h2 className="d-q">¿A qué hora quieres jugar?</h2>
               {error && <p role="alert" className="d-alert">{error}</p>}
               {slots === null ? (
-                <p className="text-sm text-[#6b7a72]">Buscando horarios…</p>
+                <div className="d-skel" aria-busy="true" aria-label="Buscando horarios">{Array.from({ length: 12 }, (_, i) => <i key={i} />)}</div>
               ) : slots.length === 0 ? (
                 <p className="text-sm text-[#6b7a72]">No hay horarios este día.</p>
               ) : (
-                <div className="grid grid-cols-4 gap-2 md:grid-cols-5 lg:grid-cols-6">
+                <div ref={hoursRef} role="group" aria-label="Hora" className="d-hours grid grid-cols-4 gap-2 md:grid-cols-5 lg:grid-cols-6">
                   {slots.map((s) => {
                     const on = picked?.startsAt === s.startsAt;
                     const full = !on && (s.freeCourts === 0 || s.priceCents == null);
@@ -243,7 +254,7 @@ export function BookingFlow({ club, days }: { club: Club; days: Day[] }) {
               )}
 
               {picked && hold && (
-                <div className="d-assign">
+                <div className="d-assign" role="status">
                   <span>
                     Te asignamos la <b>cancha {hold.courtLabel}</b>, la primera libre de {timeIn(picked.startsAt, tz)} a{" "}
                     {endTime(picked.startsAt, duration, tz)}. Te la guardamos <span className="d-timer">{mmss(secondsLeft)}</span>
@@ -254,7 +265,7 @@ export function BookingFlow({ club, days }: { club: Club; days: Day[] }) {
               {notice && <p className="d-alert !bg-[#e3f5ec] !text-[#0a5a3c]">{notice}</p>}
             </>
           ) : (
-            <form id="datos" onSubmit={submit}>
+            <form id="datos" onSubmit={submit} onKeyDown={(e) => { if (e.key === "Escape") setStep("hora"); }}>
               <button type="button" className="d-back" onClick={() => setStep("hora")}>‹ Cambiar horario</button>
               <h2 className="d-h2 !mt-1">Tus datos</h2>
               {hold && (
@@ -265,7 +276,7 @@ export function BookingFlow({ club, days }: { club: Club; days: Day[] }) {
               {notice && <p className="d-alert !bg-[#e3f5ec] !text-[#0a5a3c]">{notice}</p>}
               <label className="d-field">
                 <span>Nombre</span>
-                <input required minLength={2} maxLength={80} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
+                <input ref={nameRef} required minLength={2} maxLength={80} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
               </label>
               <label className="d-field">
                 <span>WhatsApp</span>

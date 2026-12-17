@@ -19,6 +19,7 @@ import {
   type Hold,
 } from "./actions";
 import { Bracket, type BracketMatch } from "@/components/bracket";
+import { useRoving } from "@/lib/use-roving";
 import { ArenaMap } from "./arena-map";
 
 // Club («¿Qué quieres reservar?») y Arena («¿En qué cancha quieres jugar?») comparten la misma
@@ -77,10 +78,12 @@ export function PlanFlow(props: {
   if (arena && (props.tournaments.length || props.brackets.length)) tabs.push(["torneo", "Torneo"]);
   tabs.push(["fijo", "Turno fijo"]);
   const [tab, setTab] = useState("canchas");
+  const tabsRef = useRoving<HTMLDivElement>({ activate: true });
 
   return (
     <div className={`plan ${arena ? "pa" : "pc"} min-h-dvh`} style={{ "--brand": club.color, "--accent": club.accent } as React.CSSProperties}>
       <div className="mx-auto flex min-h-dvh max-w-[520px] flex-col md:max-w-[1100px]">
+        <a href="#pl-panel" className="skip">Saltar a reservar</a>
         <header className="pl-hdr">
           <div className="pl-logo">
             <Mark />
@@ -99,15 +102,17 @@ export function PlanFlow(props: {
           </section>
         )}
         <PromoBanner promos={props.promos} />
-        <nav className="pl-tabs" role="tablist">
+        <div className="pl-tabs" role="tablist" aria-label="Qué quieres hacer" ref={tabsRef}>
           {tabs.map(([k, n]) => (
-            <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)}>{n}</button>
+            <button key={k} id={`tab-${k}`} role="tab" type="button" aria-selected={tab === k} aria-controls="pl-panel" onClick={() => setTab(k)}>{n}</button>
           ))}
-        </nav>
+        </div>
+        <div id="pl-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
         {tab === "canchas" && <CourtBooking {...props} />}
         {tab === "clases" && <Classes club={club} classes={props.classes} sessions={props.sessions} />}
         {tab === "torneo" && <Tournaments tournaments={props.tournaments} brackets={props.brackets} tz={club.timeZone} />}
         {tab === "fijo" && <FixedRequest club={club} hours={props.hours} />}
+        </div>
         <Link href={`/${club.slug}/privacidad`} className="pl-legal" prefetch={false}>Aviso de privacidad</Link>
       </div>
     </div>
@@ -153,6 +158,21 @@ function CourtBooking({ variant, club, days, courts }: Parameters<typeof PlanFlo
   const [promoMsg, setPromoMsg] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const retrying = useRef(false);
+  const daysRef = useRoving<HTMLDivElement>({ activate: true });
+  const durRef = useRoving<HTMLDivElement>({ activate: true });
+  const courtsRef = useRoving<HTMLDivElement>({ activate: true });
+  const hoursRef = useRoving<HTMLDivElement>();
+  const hourbarRef = useRoving<HTMLDivElement>({ activate: true });
+  const modeRef = useRoving<HTMLDivElement>({ activate: true });
+  const listRef = useRoving<HTMLUListElement>();
+  const nameRef = useRef<HTMLInputElement>(null);
+  const firstStep = useRef(true);
+  // Al pasar a «Tus datos» el foco va al primer campo; al volver, a la hora elegida.
+  useEffect(() => {
+    if (firstStep.current) { firstStep.current = false; return; }
+    if (step === "datos") nameRef.current?.focus();
+    else document.querySelector<HTMLElement>(".pl-hours [aria-pressed=true], .pl-hourbar [aria-pressed=true]")?.focus({ preventScroll: true });
+  }, [step]);
   const holdRef = useRef<Hold | null>(null);
   useEffect(() => {
     holdRef.current = hold;
@@ -297,7 +317,7 @@ function CourtBooking({ variant, club, days, courts }: Parameters<typeof PlanFlo
   const action =
     step === "cancha" ? (
       <>
-        <div className="t"><b>{hold ? money(rent + extras) : "—"}</b><small>MXN</small><div>{deposit > 0 ? `Anticipo ${money(deposit)}` : " "}</div></div>
+        <div className="t">{hold ? <><b>{money(rent + extras)}</b><small>MXN</small><div>{deposit > 0 ? `Anticipo ${money(deposit)}` : " "}</div></> : <span className="pl-hint">{arena ? "Elige hora y cancha" : "Elige cancha y hora"}</span>}</div>
         <button type="button" className="pl-cta" disabled={!hold || pending} onClick={() => { setError(null); setStep("datos"); }}>Continuar</button>
       </>
     ) : (
@@ -314,50 +334,16 @@ function CourtBooking({ variant, club, days, courts }: Parameters<typeof PlanFlo
       <div className="min-w-0">
         {step === "cancha" ? (
           <>
-            {arena && shownHour && (
-              <div className="pl-mapwrap">
-                {view === "mapa" ? (
-                  <ArenaMap
-                    courts={courts.map((c) => {
-                      const s = at(c.id, shownHour);
-                      return { id: c.id, label: c.label, covered: c.covered, state: !s ? "closed" : s.isFree ? "free" : "busy" };
-                    })}
-                    selected={picked?.courtId ?? null}
-                    onPick={(id) => pick(id, shownHour)}
-                    hourLabel={timeIn(shownHour, tz)}
-                  />
-                ) : (
-                  <ul className="pl-list">
-                    {courts.map((c) => {
-                      const s = at(c.id, shownHour);
-                      const free = !!s?.isFree;
-                      return (
-                        <li key={c.id}>
-                          <button type="button" disabled={!free} aria-pressed={picked?.courtId === c.id} onClick={() => pick(c.id, shownHour)}>
-                            <b>Cancha {c.label}</b>
-                            <small>{c.description ?? (c.covered ? "Techada" : "Abierta")}</small>
-                            <em>{free ? "Libre" : "Ocupada"}</em>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-                <div className="pl-mode" role="group" aria-label="Vista">
-                  <button type="button" aria-pressed={view === "mapa"} onClick={() => setView("mapa")}>Mapa</button>
-                  <button type="button" aria-pressed={view === "lista"} onClick={() => setView("lista")}>Lista</button>
-                </div>
-              </div>
-            )}
-
-            <div className="pl-days">
+            <h2 className="pl-step"><i>1</i>¿Qué día?</h2>
+            <div className="pl-days" role="group" aria-label="Día" ref={daysRef}>
               {days.map((d, i) => (
                 <button key={d.date} type="button" aria-pressed={day === d.date} onClick={() => { dropHold(); setDay(d.date); setHour(null); }}>
                   <small>{i === 0 ? "Hoy" : i === 1 ? "Mañana" : d.weekday}</small><b>{d.day}</b>
                 </button>
               ))}
             </div>
-            <div className="pl-seg" style={{ gridTemplateColumns: `repeat(${club.durations.length}, 1fr)` }}>
+            <h2 className="pl-step"><i>2</i>¿Cuánto tiempo?</h2>
+            <div className="pl-seg" role="group" aria-label="Duración" ref={durRef} style={{ gridTemplateColumns: `repeat(${club.durations.length}, 1fr)` }}>
               {club.durations.map((m) => (
                 <button key={m} type="button" aria-pressed={duration === m} onClick={() => { dropHold(); setDuration(m); }}>{m} min</button>
               ))}
@@ -365,13 +351,13 @@ function CourtBooking({ variant, club, days, courts }: Parameters<typeof PlanFlo
 
             {error && <p role="alert" className="pl-alert">{error}</p>}
             {slots === null ? (
-              <p className="pl-muted">Buscando horarios…</p>
+              <div className="pl-skel" aria-busy="true" aria-label="Buscando horarios">{Array.from({ length: 12 }, (_, i) => <i key={i} />)}</div>
             ) : hours.length === 0 ? (
               <p className="pl-muted">No hay horarios este día.</p>
             ) : arena ? (
               <>
-                <p className="pl-q">Desliza la hora y toca una cancha libre en el mapa</p>
-                <div className="pl-hourbar" role="group" aria-label="Hora">
+                <h2 className="pl-step"><i>3</i>¿A qué hora?</h2>
+                <div className="pl-hourbar" role="group" aria-label="Hora" ref={hourbarRef}>
                   {hours.map((h) => {
                     const n = freeAt(h);
                     return (
@@ -381,11 +367,47 @@ function CourtBooking({ variant, club, days, courts }: Parameters<typeof PlanFlo
                     );
                   })}
                 </div>
+                {shownHour && (<>
+                  <h2 className="pl-step"><i>4</i>Elige una cancha libre</h2>
+                  <div className="pl-mapwrap">
+                    {view === "mapa" ? (
+                      <ArenaMap
+                        courts={courts.map((c) => {
+                          const s = at(c.id, shownHour);
+                          return { id: c.id, label: c.label, covered: c.covered, state: !s ? "closed" : s.isFree ? "free" : "busy" };
+                        })}
+                        selected={picked?.courtId ?? null}
+                        onPick={(id) => pick(id, shownHour)}
+                        hourLabel={timeIn(shownHour, tz)}
+                      />
+                    ) : (
+                      <ul className="pl-list" ref={listRef}>
+                        {courts.map((c) => {
+                          const s = at(c.id, shownHour);
+                          const free = !!s?.isFree;
+                          return (
+                            <li key={c.id}>
+                              <button type="button" disabled={!free} aria-pressed={picked?.courtId === c.id} onClick={() => pick(c.id, shownHour)}>
+                                <b>Cancha {c.label}</b>
+                                <small>{c.description ?? (c.covered ? "Techada" : "Abierta")}</small>
+                                <em>{free ? "Libre" : "Ocupada"}</em>
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                    <div className="pl-mode" role="group" aria-label="Vista" ref={modeRef}>
+                      <button type="button" aria-pressed={view === "mapa"} onClick={() => setView("mapa")}>Mapa</button>
+                      <button type="button" aria-pressed={view === "lista"} onClick={() => setView("lista")}>Lista</button>
+                    </div>
+                  </div>
+                </>)}
               </>
             ) : (
               <>
-                <p className="pl-q">¿En qué cancha quieres jugar?</p>
-                <div className="pl-courts">
+                <h2 className="pl-step"><i>3</i>¿En qué cancha?</h2>
+                <div className="pl-courts" role="group" aria-label="Cancha" ref={courtsRef}>
                   {courts.map((c) => {
                     const n = hours.filter((h) => at(c.id, h)?.isFree).length;
                     return (
@@ -397,8 +419,8 @@ function CourtBooking({ variant, club, days, courts }: Parameters<typeof PlanFlo
                     );
                   })}
                 </div>
-                <p className="pl-q">¿A qué hora?</p>
-                <div className="pl-hours">
+                <h2 className="pl-step"><i>4</i>¿A qué hora?</h2>
+                <div className="pl-hours" role="group" aria-label="Hora" ref={hoursRef}>
                   {courtId && hours.map((h) => {
                     const s = at(courtId, h);
                     const on = picked?.startsAt === h && picked.courtId === courtId;
@@ -414,7 +436,7 @@ function CourtBooking({ variant, club, days, courts }: Parameters<typeof PlanFlo
 
             {picked && !hold && pending && <p className="pl-muted mt-4">Apartando la cancha…</p>}
             {hold && picked && (
-              <div className="pl-hold">
+              <div className="pl-hold" role="status">
                 <p>
                   Te guardamos la <b>cancha {hold.courtLabel}</b> de {timeIn(picked.startsAt, tz)} a {endTime(picked.startsAt, duration, tz)} por {timer}
                 </p>
@@ -444,12 +466,12 @@ function CourtBooking({ variant, club, days, courts }: Parameters<typeof PlanFlo
             )}
           </>
         ) : (
-          <form id="pl-datos" onSubmit={submit} className="pl-form">
+          <form id="pl-datos" onSubmit={submit} className="pl-form" onKeyDown={(e) => { if (e.key === "Escape") setStep("cancha"); }}>
             <button type="button" className="pl-back" onClick={() => setStep("cancha")}>‹ Cambiar cancha u horario</button>
             <h2>Tus datos</h2>
             {hold && <p className="pl-muted md:hidden">Te guardamos la cancha {timer}</p>}
             {notice && <p className="pl-alert ok">{notice}</p>}
-            <label className="pl-field"><span>Nombre</span><input required minLength={2} maxLength={80} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} /></label>
+            <label className="pl-field"><span>Nombre</span><input ref={nameRef} required minLength={2} maxLength={80} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} /></label>
             <label className="pl-field"><span>WhatsApp</span><input required inputMode="tel" autoComplete="tel" placeholder="999 123 4567" value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
             {club.promoCodes && (
               <div className="pl-field pl-code">

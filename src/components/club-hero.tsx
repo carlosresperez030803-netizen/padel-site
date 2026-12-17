@@ -18,6 +18,7 @@ export function Court() {
 export function ClubHero({ slug, name, city, title, lead }: { slug?: string; name: string; city: string | null; title?: string; lead?: string }) {
   return (
     <header className="d-hero">
+      <a href="#reservar" className="skip">Saltar a reservar</a>
       <Court />
       <div className="d-hero-in">
         <div className="d-hero-top">
