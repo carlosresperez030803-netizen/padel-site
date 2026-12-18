@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { siteShowsClub } from "@/lib/site-clubs";
 import { Suspense } from "react";
 import { io } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
@@ -19,7 +20,7 @@ export default function ClubPage({ params }: PageProps<"/[club]">) {
 
 async function ClubBooking({ params }: { params: PageProps<"/[club]">["params"] }) {
   const { club: slug } = await params;
-  if (!/^[a-z0-9-]{1,60}$/.test(slug)) notFound();
+  if (!/^[a-z0-9-]{1,60}$/.test(slug) || !siteShowsClub(slug)) notFound();
 
   const supabase = createPublicClient();
   const { data } = await supabase.rpc("get_public_club", { p_slug: slug });

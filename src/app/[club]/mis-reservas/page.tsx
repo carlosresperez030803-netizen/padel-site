@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { siteShowsClub } from "@/lib/site-clubs";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { createPublicClient } from "@/lib/supabase/public";
@@ -20,7 +21,7 @@ export default function MyBookingsPage({ params }: PageProps<"/[club]/mis-reserv
 
 async function MyBookings({ params }: { params: PageProps<"/[club]/mis-reservas">["params"] }) {
   const { club: slug } = await params;
-  if (!/^[a-z0-9-]{1,60}$/.test(slug)) notFound();
+  if (!/^[a-z0-9-]{1,60}$/.test(slug) || !siteShowsClub(slug)) notFound();
   const { data } = await createPublicClient().rpc("get_public_club", { p_slug: slug });
   const club = data?.[0];
   if (!club || club.plan === "directa") notFound();

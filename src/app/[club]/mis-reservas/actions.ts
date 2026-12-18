@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { siteShowsClub } from "@/lib/site-clubs";
 import { z } from "zod";
 import { createPublicClient } from "@/lib/supabase/public";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -11,7 +12,7 @@ import { normalizeMxPhone } from "@/lib/format";
 const slugRe = /^[a-z0-9-]{1,60}$/;
 
 async function clubOf(slug: string) {
-  if (!slugRe.test(slug)) return null;
+  if (!slugRe.test(slug) || !siteShowsClub(slug)) return null;
   const { data } = await createPublicClient().rpc("get_public_club", { p_slug: slug });
   const c = data?.[0];
   return c && c.plan !== "directa" ? c : null;

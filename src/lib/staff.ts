@@ -1,5 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
+import { siteShowsClub } from "@/lib/site-clubs";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
@@ -21,12 +22,14 @@ export async function requireStaff(): Promise<StaffContext> {
   const claims = auth?.claims;
   if (!claims?.sub) redirect("/panel/login");
 
-  const { data: memberships } = await supabase
+  const { data: allMemberships } = await supabase
     .from("club_members")
     .select("role, clubs(id, slug, name, timezone, primary_color, plan)")
     .eq("user_id", claims.sub)
     .order("created_at");
-  if (!memberships?.length) redirect("/panel/login?e=sin-club");
+  // En un sitio que muestra solo ciertos clubes, el panel tampoco abre los demás.
+  const memberships = (allMemberships ?? []).filter((m) => m.clubs && siteShowsClub(m.clubs.slug));
+  if (!memberships.length) redirect("/panel/login?e=sin-club");
 
   // El club que se quiere administrar viene de «Soy organizador» en su página.
   // Si la sesión abierta es de otro club, se pide la cuenta correcta.
