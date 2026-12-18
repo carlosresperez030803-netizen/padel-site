@@ -224,3 +224,11 @@
   [data-style=deportivo] .id-ball-big { top: -60px; right: -70px; width: 150px; height: 150px; }
   [data-style=deportivo] .id-hero h1 { margin-top: 22px; }
 }
+
+/* Escritorio: el color de la portada y del cierre llega de orilla a orilla, y las horas se acomodan en filas. */
+@media (min-width: 768px) {
+  [data-style=deportivo] .id-hero, .pc[data-style=deportivo] .id-close, [data-style=deportivo]:not(.plan) .id-close { box-shadow: 0 0 0 100vmax var(--brand); clip-path: inset(0 -100vmax); }
+  [data-style=deportivo] .id-hero { overflow: visible; }
+  [data-style=deportivo].plan, [data-style=deportivo].directa { overflow-x: clip; }
+  .plan .pl-hourbar { grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); overflow: visible; }
+}
