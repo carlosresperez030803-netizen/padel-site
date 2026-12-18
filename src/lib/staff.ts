@@ -16,13 +16,15 @@ export type StaffContext = {
  */
 export async function requireStaff(): Promise<StaffContext> {
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) redirect("/panel/login");
+  // getClaims verifica la firma del token; con llaves asimétricas no hace viaje al servidor de Auth.
+  const { data: auth } = await supabase.auth.getClaims();
+  const claims = auth?.claims;
+  if (!claims?.sub) redirect("/panel/login");
 
   const { data: memberships } = await supabase
     .from("club_members")
     .select("role, clubs(id, slug, name, timezone, primary_color, plan)")
-    .eq("user_id", auth.user.id)
+    .eq("user_id", claims.sub)
     .order("created_at");
   if (!memberships?.length) redirect("/panel/login?e=sin-club");
 
@@ -33,8 +35,8 @@ export async function requireStaff(): Promise<StaffContext> {
   if (!membership?.clubs) redirect("/panel/login?e=otro-club");
 
   return {
-    userId: auth.user.id,
-    email: auth.user.email ?? null,
+    userId: claims.sub,
+    email: typeof claims.email === "string" ? claims.email : null,
     role: membership.role,
     club: {
       id: membership.clubs.id,

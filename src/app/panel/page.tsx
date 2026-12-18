@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LinkPending } from "./link-pending";
 import { Suspense } from "react";
 import { io } from "next/cache";
 import { Ball } from "@/components/ball";
@@ -52,14 +53,14 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
   const date = typeof sp.d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.d) ? sp.d : todayIn(tz);
   const { start, end } = zonedDayRange(date, tz);
   const supabase = await createClient();
-  const { count: fixedCount } = await supabase.from("fixed_slots").select("id", { count: "exact", head: true }).eq("club_id", staff.club.id).eq("status", "requested");
-  const fixedRequests = fixedCount ?? 0;
+  const fixedCountQuery = supabase.from("fixed_slots").select("id", { count: "exact", head: true }).eq("club_id", staff.club.id).eq("status", "requested");
   const weekday = new Date(`${date}T12:00:00Z`).getUTCDay();
   // Deja al día retenciones y apartados vencidos antes de mostrar la agenda.
-  await supabase.rpc("sweep_club", { p_club_id: staff.club.id });
+  if (tab === "agenda" || tab === "caja" || tab === "ocupacion") await supabase.rpc("sweep_club", { p_club_id: staff.club.id });
 
   // RLS limita todo al club del usuario; el filtro por club_id solo acota la consulta.
-  const [{ data: courts }, { data: hours }, { data: bookings }, { data: settings }, { data: cash }, { data: close }] = await Promise.all([
+  const [{ count: fixedCount }, { data: courts }, { data: hours }, { data: bookings }, { data: settings }, { data: cash }, { data: close }] = await Promise.all([
+    fixedCountQuery,
     supabase.from("courts").select("id, label, is_active, venue_id").eq("club_id", staff.club.id).order("assign_order"),
     supabase.from("opening_hours").select("opens_at, closes_at").eq("club_id", staff.club.id).eq("weekday", weekday),
     supabase
@@ -75,6 +76,7 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
     supabase.from("cash_closes").select("closed_at, note").eq("club_id", staff.club.id).eq("business_date", date).maybeSingle(),
   ]);
 
+  const fixedRequests = fixedCount ?? 0;
   const list = (bookings ?? []) as AgendaBooking[];
   const notices = tab === "agenda" ? await loadNotices(supabase, staff.club, settings?.whatsapp_templates) : [];
   const active = list.filter((b) => ["reserved", "confirmed", "in_review", "displaced", "completed"].includes(b.status));
@@ -109,15 +111,15 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
         <div className="p-logo"><Ball color="#d4f53c" line="#0d1114" /><b>Panel del club</b></div>
         <p className="p-muted mt-1 text-sm">{staff.club.name} · plan {plan === "directa" ? "Directa" : plan === "club" ? "Club" : "Arena"}</p>
         <nav className="mt-6 grid gap-1" role="tablist" aria-orientation="vertical">
-          <Link role="tab" aria-selected={tab === "agenda"} href={`/panel?d=${date}`} className="p-side-link"><Icon d="M4 5h16v15H4zM4 10h16M9 3v4M15 3v4" />Agenda</Link>
-          <Link role="tab" aria-selected={tab === "caja"} href={`/panel?t=caja&d=${date}`} className="p-side-link"><Icon d="M3 7h18v12H3zM3 11h18M7 15h4" />Caja</Link>
-          <Link role="tab" aria-selected={tab === "ocupacion"} href={`/panel?t=ocupacion&d=${date}`} className="p-side-link"><Icon d="M4 20V10M10 20V4M16 20v-7M22 20H2" />Ocupación</Link>
-          <Link role="tab" aria-selected={tab === "fijos"} href="/panel?t=fijos" className="p-side-link"><Icon d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4" />Turnos fijos{fixedRequests > 0 && <span className="p-badge">{fixedRequests}</span>}</Link>
-          {hasClasses && <Link role="tab" aria-selected={tab === "clases"} href="/panel?t=clases" className="p-side-link"><Icon d="M12 3l9 5-9 5-9-5 9-5zM7 10.5V16c3 2 7 2 10 0v-5.5" />Clases</Link>}
-          {hasTournaments && <Link role="tab" aria-selected={tab === "torneo"} href="/panel?t=torneo" className="p-side-link"><Icon d="M8 4h8v4a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 12v5M8 20h8" />Torneo</Link>}
-          {hasPromos && <Link role="tab" aria-selected={tab === "promos"} href="/panel?t=promos" className="p-side-link"><Icon d="M20 12l-8 8-9-9V3h8zM7.5 7.5h.01" />Promociones</Link>}
-          {hasReports && <Link role="tab" aria-selected={tab === "reportes"} href="/panel?t=reportes" className="p-side-link"><Icon d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7M9 9h3" />Reportes</Link>}
-          <Link role="tab" aria-selected={tab === "config"} href="/panel?t=config" className="p-side-link"><Icon d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4" />Configuración</Link>
+          <Link role="tab" aria-selected={tab === "agenda"} href={`/panel?d=${date}`} className="p-side-link"><Icon d="M4 5h16v15H4zM4 10h16M9 3v4M15 3v4" />Agenda<LinkPending /></Link>
+          <Link role="tab" aria-selected={tab === "caja"} href={`/panel?t=caja&d=${date}`} className="p-side-link"><Icon d="M3 7h18v12H3zM3 11h18M7 15h4" />Caja<LinkPending /></Link>
+          <Link role="tab" aria-selected={tab === "ocupacion"} href={`/panel?t=ocupacion&d=${date}`} className="p-side-link"><Icon d="M4 20V10M10 20V4M16 20v-7M22 20H2" />Ocupación<LinkPending /></Link>
+          <Link role="tab" aria-selected={tab === "fijos"} href="/panel?t=fijos" className="p-side-link"><Icon d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4" />Turnos fijos{fixedRequests > 0 && <span className="p-badge">{fixedRequests}</span>}<LinkPending /></Link>
+          {hasClasses && <Link role="tab" aria-selected={tab === "clases"} href="/panel?t=clases" className="p-side-link"><Icon d="M12 3l9 5-9 5-9-5 9-5zM7 10.5V16c3 2 7 2 10 0v-5.5" />Clases<LinkPending /></Link>}
+          {hasTournaments && <Link role="tab" aria-selected={tab === "torneo"} href="/panel?t=torneo" className="p-side-link"><Icon d="M8 4h8v4a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 12v5M8 20h8" />Torneo<LinkPending /></Link>}
+          {hasPromos && <Link role="tab" aria-selected={tab === "promos"} href="/panel?t=promos" className="p-side-link"><Icon d="M20 12l-8 8-9-9V3h8zM7.5 7.5h.01" />Promociones<LinkPending /></Link>}
+          {hasReports && <Link role="tab" aria-selected={tab === "reportes"} href="/panel?t=reportes" className="p-side-link"><Icon d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7M9 9h3" />Reportes<LinkPending /></Link>}
+          <Link role="tab" aria-selected={tab === "config"} href="/panel?t=config" className="p-side-link"><Icon d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4" />Configuración<LinkPending /></Link>
         </nav>
         <div className="mt-auto grid gap-2">
           <span className="p-loc">{staff.role === "owner" ? "Propietario" : "Recepción"}</span>
@@ -133,24 +135,24 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
         </div>
       </header>
       <nav className="p-tabs lg:hidden" role="tablist">
-        <Link role="tab" aria-selected={tab === "agenda"} href={`/panel?d=${date}`}>Agenda</Link>
-        <Link role="tab" aria-selected={tab === "caja"} href={`/panel?t=caja&d=${date}`}>Caja</Link>
-        <Link role="tab" aria-selected={tab === "ocupacion"} href={`/panel?t=ocupacion&d=${date}`}>Ocupación</Link>
-        <Link role="tab" aria-selected={tab === "fijos"} href="/panel?t=fijos">Fijos{fixedRequests > 0 && <span className="p-badge">{fixedRequests}</span>}</Link>
-        {hasClasses && <Link role="tab" aria-selected={tab === "clases"} href="/panel?t=clases">Clases</Link>}
-        {hasTournaments && <Link role="tab" aria-selected={tab === "torneo"} href="/panel?t=torneo">Torneo</Link>}
-        {hasPromos && <Link role="tab" aria-selected={tab === "promos"} href="/panel?t=promos">Promos</Link>}
-        {hasReports && <Link role="tab" aria-selected={tab === "reportes"} href="/panel?t=reportes">Reportes</Link>}
-        <Link role="tab" aria-selected={tab === "config"} href="/panel?t=config">Ajustes</Link>
+        <Link role="tab" aria-selected={tab === "agenda"} href={`/panel?d=${date}`}>Agenda<LinkPending /></Link>
+        <Link role="tab" aria-selected={tab === "caja"} href={`/panel?t=caja&d=${date}`}>Caja<LinkPending /></Link>
+        <Link role="tab" aria-selected={tab === "ocupacion"} href={`/panel?t=ocupacion&d=${date}`}>Ocupación<LinkPending /></Link>
+        <Link role="tab" aria-selected={tab === "fijos"} href="/panel?t=fijos">Fijos{fixedRequests > 0 && <span className="p-badge">{fixedRequests}</span>}<LinkPending /></Link>
+        {hasClasses && <Link role="tab" aria-selected={tab === "clases"} href="/panel?t=clases">Clases<LinkPending /></Link>}
+        {hasTournaments && <Link role="tab" aria-selected={tab === "torneo"} href="/panel?t=torneo">Torneo<LinkPending /></Link>}
+        {hasPromos && <Link role="tab" aria-selected={tab === "promos"} href="/panel?t=promos">Promos<LinkPending /></Link>}
+        {hasReports && <Link role="tab" aria-selected={tab === "reportes"} href="/panel?t=reportes">Reportes<LinkPending /></Link>}
+        <Link role="tab" aria-selected={tab === "config"} href="/panel?t=config">Ajustes<LinkPending /></Link>
       </nav>
 
       <main className="p-main">
         {noDayNav ? <h1 className="p-title my-4">{tab === "config" ? "Configuración del club" : tab === "clases" ? "Clases" : tab === "reportes" ? "Reportes" : tab === "fijos" ? "Turnos fijos" : tab === "promos" ? "Promociones" : "Torneo"}</h1> : (
         <div className="my-4 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Link href={`/panel?${tq}d=${shift(tab === "ocupacion" ? -7 : -1)}`} className="mp grid place-items-center" aria-label="Día anterior">‹</Link>
+            <Link href={`/panel?${tq}d=${shift(tab === "ocupacion" ? -7 : -1)}`} className="mp grid place-items-center" aria-label="Día anterior">‹<LinkPending /></Link>
             <h1 className="p-title">{tab === "ocupacion" ? weekTitle(date) : dayTitle}</h1>
-            <Link href={`/panel?${tq}d=${shift(tab === "ocupacion" ? 7 : 1)}`} className="mp grid place-items-center" aria-label="Día siguiente">›</Link>
+            <Link href={`/panel?${tq}d=${shift(tab === "ocupacion" ? 7 : 1)}`} className="mp grid place-items-center" aria-label="Día siguiente">›<LinkPending /></Link>
             {!isToday && <Link href={`/panel${tab === "agenda" ? "" : `?t=${tab}`}`} className="text-sm text-[#d4f53c] underline">Hoy</Link>}
           </div>
           {tab !== "ocupacion" && <span className="p-muted shrink-0 text-[13px]">{active.length} reservas</span>}
