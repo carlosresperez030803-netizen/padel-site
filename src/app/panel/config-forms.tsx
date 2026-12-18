@@ -12,7 +12,7 @@ type Props = {
   equipment: { id: string; name: string; price: number; stock: number; active: boolean }[];
   classes: { id: string; title: string; coach: string; weekday: number; at: string; minutes: number; capacity: number; price: number; active: boolean }[];
   tournaments: { id: string; name: string; date: string; open: boolean; categories: string }[];
-  rules: { durations: number[]; holdWeb: number; holdReception: number; deadline: number; mode: string; fixed: number; percent: number; transfer: string; policy: string };
+  rules: { durations: number[]; holdWeb: number; holdReception: number; deadline: number; mode: string; fixed: number; percent: number; transfer: string; policy: string; bankName: string; bankHolder: string; clabe: string };
   venueId: string;
   hours: { weekday: number; from: string; to: string }[];
   rates: { id: string; name: string; weekdays: number[]; from: string; to: string; minutes: number; price: number }[];
@@ -115,7 +115,10 @@ export function ConfigForms(p: Props) {
           </Field>
           {mode === "fixed" && <Field label="Monto del anticipo (MXN)"><input name="fixed" inputMode="decimal" className="p-in w-40" defaultValue={p.rules.fixed} /></Field>}
           {mode === "percent" && <Field label="Porcentaje del total"><input name="percent" type="number" min={1} max={100} className="p-in w-40" defaultValue={p.rules.percent} /></Field>}
-          <Field label="Cómo pagar el anticipo" hint="Aparece en el folio: CLABE, banco, a nombre de quién."><textarea name="transfer" rows={3} className="p-in" defaultValue={p.rules.transfer} /></Field>
+          <Field label="Banco"><input name="bankName" className="p-in" maxLength={60} defaultValue={p.rules.bankName} /></Field>
+          <Field label="A nombre de"><input name="bankHolder" className="p-in" maxLength={90} defaultValue={p.rules.bankHolder} /></Field>
+          <Field label="CLABE" hint="18 dígitos. El jugador la copia con un toque desde su folio."><input name="clabe" inputMode="numeric" autoComplete="off" className="p-in" maxLength={22} defaultValue={p.rules.clabe} /></Field>
+          <Field label="Nota para pagar" hint="Opcional. Aparece debajo de los datos del banco."><textarea name="transfer" rows={2} className="p-in" defaultValue={p.rules.transfer} /></Field>
           <Field label="Política de cancelación" hint="El jugador la acepta antes de apartar."><textarea name="policy" rows={3} className="p-in" defaultValue={p.rules.policy} /></Field>
         </Section>
 

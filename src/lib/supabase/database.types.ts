@@ -245,14 +245,14 @@ isOneToOne: false
                   ]
                 },"club_settings": {
                   Row: {
-                    "allowed_durations_minutes": (number)[],"buffer_minutes": number,"cancellation_policy": string | null,"club_id": string,"deposit_deadline_hours": number,"deposit_fixed_cents": number | null,"deposit_mode": Database["public"]['Enums']["deposit_mode"],"deposit_percent": number | null,"hold_minutes_reception": number,"hold_minutes_web": number,"hold_retry_once": boolean,"reschedule_hours": number,"reschedule_max": number,"slot_granularity_minutes": number,"transfer_instructions": string | null,"undo_seconds": number,"updated_at": string,"whatsapp_templates": NonNullable<Json>
+                    "allowed_durations_minutes": (number)[],"bank_clabe": string | null,"bank_holder": string | null,"bank_name": string | null,"buffer_minutes": number,"cancellation_policy": string | null,"club_id": string,"deposit_deadline_hours": number,"deposit_fixed_cents": number | null,"deposit_mode": Database["public"]['Enums']["deposit_mode"],"deposit_percent": number | null,"hold_minutes_reception": number,"hold_minutes_web": number,"hold_retry_once": boolean,"reschedule_hours": number,"reschedule_max": number,"slot_granularity_minutes": number,"transfer_instructions": string | null,"undo_seconds": number,"updated_at": string,"whatsapp_templates": NonNullable<Json>
                   }
                   ComputedFields: never
                   Insert: {
-                    "allowed_durations_minutes"?: (number)[],"buffer_minutes"?: number,"cancellation_policy"?: string | null,"club_id": string,"deposit_deadline_hours"?: number,"deposit_fixed_cents"?: number | null,"deposit_mode"?: Database["public"]['Enums']["deposit_mode"],"deposit_percent"?: number | null,"hold_minutes_reception"?: number,"hold_minutes_web"?: number,"hold_retry_once"?: boolean,"reschedule_hours"?: number,"reschedule_max"?: number,"slot_granularity_minutes"?: number,"transfer_instructions"?: string | null,"undo_seconds"?: number,"updated_at"?: string,"whatsapp_templates"?: NonNullable<Json>
+                    "allowed_durations_minutes"?: (number)[],"bank_clabe"?: string | null,"bank_holder"?: string | null,"bank_name"?: string | null,"buffer_minutes"?: number,"cancellation_policy"?: string | null,"club_id": string,"deposit_deadline_hours"?: number,"deposit_fixed_cents"?: number | null,"deposit_mode"?: Database["public"]['Enums']["deposit_mode"],"deposit_percent"?: number | null,"hold_minutes_reception"?: number,"hold_minutes_web"?: number,"hold_retry_once"?: boolean,"reschedule_hours"?: number,"reschedule_max"?: number,"slot_granularity_minutes"?: number,"transfer_instructions"?: string | null,"undo_seconds"?: number,"updated_at"?: string,"whatsapp_templates"?: NonNullable<Json>
                   }
                   Update: {
-                    "allowed_durations_minutes"?: (number)[],"buffer_minutes"?: number,"cancellation_policy"?: string | null,"club_id"?: string,"deposit_deadline_hours"?: number,"deposit_fixed_cents"?: number | null,"deposit_mode"?: Database["public"]['Enums']["deposit_mode"],"deposit_percent"?: number | null,"hold_minutes_reception"?: number,"hold_minutes_web"?: number,"hold_retry_once"?: boolean,"reschedule_hours"?: number,"reschedule_max"?: number,"slot_granularity_minutes"?: number,"transfer_instructions"?: string | null,"undo_seconds"?: number,"updated_at"?: string,"whatsapp_templates"?: NonNullable<Json>
+                    "allowed_durations_minutes"?: (number)[],"bank_clabe"?: string | null,"bank_holder"?: string | null,"bank_name"?: string | null,"buffer_minutes"?: number,"cancellation_policy"?: string | null,"club_id"?: string,"deposit_deadline_hours"?: number,"deposit_fixed_cents"?: number | null,"deposit_mode"?: Database["public"]['Enums']["deposit_mode"],"deposit_percent"?: number | null,"hold_minutes_reception"?: number,"hold_minutes_web"?: number,"hold_retry_once"?: boolean,"reschedule_hours"?: number,"reschedule_max"?: number,"slot_granularity_minutes"?: number,"transfer_instructions"?: string | null,"undo_seconds"?: number,"updated_at"?: string,"whatsapp_templates"?: NonNullable<Json>
                   }
                   Relationships: [
                     {
@@ -638,8 +638,11 @@ isOneToOne: false
                            },
 "get_folio":
 { Args: { "p_public_token": string }; Returns: {
-              "cancellation_policy": string,"city": string,"club_name": string,"club_slug": string,"court_label": string,"deposit_cents": number,"deposit_due_at": string,"ends_at": string,"folio": string,"paid_cents": number,"payment_status": Database["public"]['Enums']["payment_status"],"player_first_name": string,"price_cents": number,"primary_color": string,"starts_at": string,"status": Database["public"]['Enums']["booking_status"],"timezone": string,"transfer_instructions": string,"venue_name": string,"whatsapp_phone": string
+              "bank_clabe": string | null,"bank_holder": string | null,"bank_name": string | null,"cancellation_policy": string,"city": string,"club_name": string,"club_slug": string,"court_label": string,"deposit_cents": number,"deposit_due_at": string,"ends_at": string,"folio": string,"paid_cents": number,"payment_status": Database["public"]['Enums']["payment_status"],"player_first_name": string,"price_cents": number,"primary_color": string,"starts_at": string,"status": Database["public"]['Enums']["booking_status"],"timezone": string,"transfer_instructions": string,"venue_name": string,"whatsapp_phone": string
             }[]
+                           },
+"player_release_hold":
+{ Args: { "p_public_token": string }; Returns: undefined
                            },
 "get_folio_equipment":
 { Args: { "p_public_token": string }; Returns: {

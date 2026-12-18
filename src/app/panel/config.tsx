@@ -47,6 +47,7 @@ export async function Config({ clubId, isOwner, plan, account }: { clubId: strin
         percent: s.deposit_percent ?? 30,
         transfer: s.transfer_instructions ?? "",
         policy: s.cancellation_policy ?? "",
+        bankName: s.bank_name ?? "", bankHolder: s.bank_holder ?? "", clabe: s.bank_clabe ?? "",
       }}
       venueId={venues?.[0]?.id ?? ""}
       hours={(hours ?? []).map((h) => ({ weekday: h.weekday, from: h.opens_at.slice(0, 5), to: h.closes_at.slice(0, 5) }))}

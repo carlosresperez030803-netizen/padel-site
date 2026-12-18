@@ -55,12 +55,16 @@ export async function saveRules(_: SaveState, f: FormData): Promise<SaveState> {
     percent: z.number().int().min(1).max(100),
     transfer: z.string().trim().max(500),
     policy: z.string().trim().max(800),
+    bankName: z.string().trim().max(60),
+    bankHolder: z.string().trim().max(90),
+    clabe: z.string().regex(/^(\d{18})?$/),
   }).safeParse({
     holdWeb: Number(f.get("holdWeb")), holdReception: Number(f.get("holdReception")), deadline: Number(f.get("deadline")),
     mode: f.get("mode"), fixed: pesos(f.get("fixed")) || 0, percent: Number(f.get("percent")) || 30,
     transfer: f.get("transfer") ?? "", policy: f.get("policy") ?? "",
+    bankName: f.get("bankName") ?? "", bankHolder: f.get("bankHolder") ?? "", clabe: String(f.get("clabe") ?? "").replace(/\D/g, ""),
   });
-  if (!p.success || durations.length === 0) return bad("Revisa los minutos, el anticipo y elige al menos una duración.");
+  if (!p.success || durations.length === 0) return bad("Revisa los minutos, el anticipo, la CLABE (18 dígitos) y elige al menos una duración.");
   const d = p.data;
   const { error } = await ctx.supabase.from("club_settings").update({
     allowed_durations_minutes: durations,
@@ -72,6 +76,9 @@ export async function saveRules(_: SaveState, f: FormData): Promise<SaveState> {
     deposit_percent: d.mode === "percent" ? d.percent : null,
     transfer_instructions: d.transfer || null,
     cancellation_policy: d.policy || null,
+    bank_name: d.bankName.length >= 2 ? d.bankName : null,
+    bank_holder: d.bankHolder.length >= 2 ? d.bankHolder : null,
+    bank_clabe: d.clabe || null,
     updated_at: new Date().toISOString(),
   }).eq("club_id", ctx.staff.club.id);
   if (error) return bad("No se pudo guardar. Intenta de nuevo.");

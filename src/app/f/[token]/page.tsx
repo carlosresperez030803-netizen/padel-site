@@ -8,6 +8,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { capitalizeFirst, dateTimeIn, money, timeIn } from "@/lib/format";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { ShareButton } from "./share-button";
+import { CopyRow, ReleaseHold } from "./folio-actions";
 
 // El enlace es el comprobante: que no lo indexen buscadores.
 export const metadata: Metadata = { title: "Tu folio", robots: { index: false, follow: false } };
@@ -74,6 +75,11 @@ async function Folio({ params }: { params: PageProps<"/f/[token]">["params"] }) 
   const waClub = b.whatsapp_phone
     ? `https://wa.me/${b.whatsapp_phone.replace("+", "")}?text=${encodeURIComponent(`Hola, envío el comprobante de mi anticipo. Folio ${b.folio}.`)}`
     : null;
+  const waCancel = b.whatsapp_phone
+    ? `https://wa.me/${b.whatsapp_phone.replace("+", "")}?text=${encodeURIComponent(`Hola, necesito cancelar mi reserva. Folio ${b.folio}.`)}`
+    : null;
+  const live = ["reserved", "confirmed", "in_review"].includes(b.status);
+  const canRelease = b.status === "reserved" && b.paid_cents === 0;
 
   return (
     <div className="directa min-h-dvh" style={{ "--brand": color } as React.CSSProperties}>
@@ -83,9 +89,13 @@ async function Folio({ params }: { params: PageProps<"/f/[token]">["params"] }) 
 
         <main className="d-main even flex-1 px-[18px] pb-28 md:pb-14">
           <div className="min-w-0">
+  <nav className="f-nav" aria-label="Navegación del folio">
+            <Link href={`/${b.club_slug}`} className="f-back">‹ Volver al club</Link>
+            {hasMyBookings && <a href={`/f/${token}/mis-reservas`} className="f-back">Mis reservas</a>}
+          </nav>
           <Steps current={3} />
           <h1 className="d-h2">{HEADLINE[b.status] ?? "Tu reserva"}</h1>
-          <span className={`d-pill ${b.status === "confirmed" ? "ok" : ""}`}>{PAYMENT[b.payment_status] ?? b.payment_status}</span>
+          {(live || b.paid_cents > 0) && <span className={`d-pill ${b.status === "confirmed" ? "ok" : ""}`}>{PAYMENT[b.payment_status] ?? b.payment_status}</span>}
 
           <p className="mt-3 mb-0.5 text-sm">Folio</p>
           <div className="d-folio">{b.folio}</div>
@@ -108,9 +118,19 @@ async function Folio({ params }: { params: PageProps<"/f/[token]">["params"] }) 
           <div className="min-w-0 md:pt-[86px]">
 
           {b.status === "reserved" && depositMissing > 0 && (
-            <div className="d-card !py-3 text-sm">
+            <div className="d-card f-pay !py-3 text-sm">
               <b>Cómo pagar el anticipo</b>
-              <p className="mt-1 whitespace-pre-line">{b.transfer_instructions ?? "Paga en el mostrador del club."}</p>
+              {b.bank_clabe ? (
+                <ul className="f-bank">
+                  {b.bank_name && <li><span>Banco</span><b>{b.bank_name}</b></li>}
+                  {b.bank_holder && <li><span>A nombre de</span><b>{b.bank_holder}</b></li>}
+                  <CopyRow label="CLABE" value={b.bank_clabe} shown={b.bank_clabe.replace(/(\d{4})(?=\d)/g, "$1 ")} />
+                  <CopyRow label="Monto" value={(depositMissing / 100).toFixed(2)} shown={money(depositMissing)} />
+                  <CopyRow label="Concepto" value={b.folio} />
+                </ul>
+              ) : null}
+              {b.transfer_instructions && <p className="mt-2 whitespace-pre-line">{b.transfer_instructions}</p>}
+              {!b.bank_clabe && !b.transfer_instructions && <p className="mt-1">Paga en el mostrador del club.</p>}
               <p className="mt-1">
                 Son {money(depositMissing)}
                 {b.deposit_due_at ? <> y tienes hasta el <b>{dateTimeIn(b.deposit_due_at, tz)}</b></> : null}. Usa tu folio{" "}
@@ -133,6 +153,11 @@ async function Folio({ params }: { params: PageProps<"/f/[token]">["params"] }) 
           {hasMyBookings && (
             <a href={`/f/${token}/mis-reservas`} className="d-wa mb-2">{["reserved", "confirmed"].includes(b.status) ? "Cambiar horario o ver mis reservas" : "Ver mis reservas"}</a>
           )}
+          {canRelease && <ReleaseHold token={token} />}
+          {live && !canRelease && waCancel && (
+            <a href={waCancel} target="_blank" rel="noopener noreferrer" className="f-quiet">¿Necesitas cancelar? Escríbenos por WhatsApp</a>
+          )}
+          {live && b.cancellation_policy && <p className="mt-1 mb-3 text-[13px] opacity-70">{b.cancellation_policy}</p>}
           <ShareButton text={`Mi reserva en ${b.club_name}: ${day}, ${timeIn(b.starts_at, tz)}, cancha ${b.court_label}. Folio ${b.folio}.`} />
           <p className="mt-3 text-[13px] opacity-70">Guarda esta página: el enlace es tu comprobante y se actualiza sola cuando el club registra tu pago. El evento del calendario no cambia si la reserva cambia; aquí siempre ves lo vigente.</p>
           <Link href={`/${b.club_slug}`} className="mt-4 hidden min-h-12 w-full place-items-center rounded-xl bg-[#f0f3f1] font-extrabold text-[#0f2a1e] md:grid">
