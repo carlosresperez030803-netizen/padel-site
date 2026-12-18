@@ -2,7 +2,7 @@
 // Directa nunca envía mensajes: esto solo arma el enlace wa.me con el texto.
 // Cada club puede cambiar los textos en club_settings.whatsapp_templates (D-18).
 
-export type TemplateKey = "por_vencer" | "vencido" | "desplazada" | "reabierta";
+export type TemplateKey = "por_vencer" | "vencido" | "desplazada" | "reabierta" | "cancelada";
 
 export const DEFAULT_TEMPLATES: Record<TemplateKey, string> = {
   por_vencer:
@@ -13,6 +13,8 @@ export const DEFAULT_TEMPLATES: Record<TemplateKey, string> = {
     "Hola {nombre}, te escribimos de {club}. Tuvimos que cerrar la cancha por {motivo} y tu reserva del {fecha} a las {hora} (folio {folio}) quedó en espera. ¿Te acomodamos en otro horario?",
   reabierta:
     "Hola {nombre}, te escribimos de {club}. Ya reabrimos la cancha: tu reserva del {fecha} a las {hora} (folio {folio}) sigue en pie.",
+  cancelada:
+    "Hola {nombre}, te escribimos de {club}. Cancelamos tu reserva del {fecha} a las {hora} (folio {folio}). Motivo: {motivo}. {pago}Si quieres otro horario, dinos por aquí y te lo apartamos.",
 };
 
 export const TEMPLATE_LABEL: Record<TemplateKey, string> = {
@@ -20,7 +22,13 @@ export const TEMPLATE_LABEL: Record<TemplateKey, string> = {
   vencido: "Avisar vencimiento",
   desplazada: "Avisar cierre",
   reabierta: "Avisar reapertura",
+  cancelada: "Avisar cancelación",
 };
+
+/** Frase sobre el dinero ya pagado en una reserva cancelada (vacía si no pagó nada). */
+export function paidNote(paidCents: number, money: (c: number) => string) {
+  return paidCents > 0 ? `Ya tenías ${money(paidCents)} pagados: te decimos cómo te los devolvemos o los dejamos a tu favor. ` : "";
+}
 
 /** Sustituye {clave} por su valor; las claves que falten quedan vacías. */
 export function fillTemplate(template: string, values: Record<string, string>) {

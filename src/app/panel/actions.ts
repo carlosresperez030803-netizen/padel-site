@@ -3,6 +3,8 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { money, timeIn } from "@/lib/format";
+import { fillTemplate, paidNote, templateFor, waLink } from "@/lib/whatsapp";
 
 type Result = { ok: true; paymentId: string } | { ok: false; error: string };
 
@@ -143,11 +145,35 @@ export async function restoreBooking(input: { bookingId: string }): Promise<Simp
   return done(supabase.rpc("restore_booking", { p_booking_id: p.data.bookingId }));
 }
 
-export async function cancelBooking(input: { bookingId: string; reason: string }): Promise<Simple> {
+// Cancela y devuelve el borrador de WhatsApp para avisar al jugador (lo envía recepción a mano, D-14).
+export async function cancelBooking(input: { bookingId: string; reason: string }): Promise<Simple & { notice?: string | null; name?: string }> {
   const p = z.object({ bookingId: uuid, reason }).safeParse(input);
   if (!p.success) return fail("reason_required") as Simple;
   const supabase = await createClient();
-  return done(supabase.rpc("cancel_booking", { p_booking_id: p.data.bookingId, p_reason: p.data.reason }));
+  const r = await done(supabase.rpc("cancel_booking", { p_booking_id: p.data.bookingId, p_reason: p.data.reason }));
+  if (!r.ok) return r;
+  const { data: b, error: readError } = await supabase.from("bookings")
+    .select("club_id, folio, starts_at, player_name, player_phone")
+    .eq("id", p.data.bookingId).maybeSingle();
+  if (readError) console.error("cancelBooking: no se pudo leer la reserva", readError.message);
+  if (!b?.player_phone) return { ok: true, notice: null, name: b?.player_name ?? undefined };
+  const [{ data: pays }, { data: settings }, { data: club }] = await Promise.all([
+    supabase.from("payments").select("amount_cents").eq("booking_id", p.data.bookingId),
+    supabase.from("club_settings").select("whatsapp_templates").eq("club_id", b.club_id).maybeSingle(),
+    supabase.from("clubs").select("name, timezone").eq("id", b.club_id).single(),
+  ]);
+  if (!club) return { ok: true, notice: null, name: b.player_name ?? undefined };
+  const paid = (pays ?? []).reduce((t, x) => t + x.amount_cents, 0);
+  const text = fillTemplate(templateFor("cancelada", settings?.whatsapp_templates), {
+    nombre: b.player_name?.split(" ")[0] ?? "",
+    club: club.name,
+    fecha: new Intl.DateTimeFormat("es-MX", { timeZone: club.timezone, weekday: "long", day: "numeric", month: "long" }).format(new Date(b.starts_at)).replace(",", ""),
+    hora: timeIn(b.starts_at, club.timezone),
+    folio: b.folio ?? "",
+    motivo: p.data.reason.charAt(0).toLowerCase() + p.data.reason.slice(1),
+    pago: paidNote(paid, money),
+  });
+  return { ok: true, notice: waLink(b.player_phone, text), name: b.player_name ?? undefined };
 }
 
 // P81: recepción envió el borrador y lo deja anotado.

@@ -893,3 +893,9 @@ html:has(.plan.pa), html:has(.plan.pa) body { background: #0b0f12; }
 .directa .f-confirm .f-quiet { margin: 0; }
 .directa .f-danger { min-height: 44px; border-radius: 12px; border: 0; background: #b3261e; color: #fff; font-weight: 800; }
 .directa .f-danger:disabled, .directa .f-quiet:disabled { opacity: .6; }
+
+/* ─── Panel: cancelar con motivo y avisar al jugador ─── */
+.panel .p-notify { border: 1px solid #3a5a2b; background: #17210f; border-radius: 12px; padding: 12px; }
+.panel .p-notify.danger { border-color: #5a2b25; background: #1f1412; }
+.panel .mp.on, .panel .mp[aria-pressed=true] { border-color: #d4f53c; color: #d4f53c; }
+.panel .p-danger { background: #ff8a7a; color: #2a0d08; }
