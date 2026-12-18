@@ -211,7 +211,7 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
         ) : tab === "config" ? (
           <Config clubId={staff.club.id} isOwner={staff.role === "owner"} plan={plan} account={<Account staff={staff} />} />
         ) : tab === "clases" ? (
-          <ClassesPanel clubId={staff.club.id} timeZone={tz} />
+          <ClassesPanel club={{ id: staff.club.id, name: staff.club.name, timezone: tz }} isOwner={staff.role === "owner"} />
         ) : tab === "fijos" ? (
           <FixedSlotsPanel clubId={staff.club.id} timeZone={tz} clubName={staff.club.name} />
         ) : tab === "promos" ? (
@@ -219,7 +219,7 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
         ) : tab === "reportes" ? (
           <Reports clubId={staff.club.id} timeZone={tz} plan={plan} sp={sp} today={todayIn(tz)} />
         ) : tab === "torneo" ? (
-          <TournamentsPanel clubId={staff.club.id} />
+          <TournamentsPanel club={{ id: staff.club.id, name: staff.club.name, timezone: tz }} isOwner={staff.role === "owner"} />
         ) : tab === "ocupacion" ? (
           <Occupancy clubId={staff.club.id} timeZone={tz} date={date} />
         ) : (

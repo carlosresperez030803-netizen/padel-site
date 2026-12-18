@@ -745,6 +745,9 @@ isOneToOne: false
 "take_rate":
 { Args: { "p_key": string,"p_max": number,"p_window_seconds": number }; Returns: boolean
                            },
+"delete_tournament":
+{ Args: { "p_tournament_id": string }; Returns: undefined
+                           },
 "tournament_board":
 { Args: { "p_club_id": string }; Returns: {
               "capacity": number,"category": string,"category_id": string,"taken": number,"tournament_id": string

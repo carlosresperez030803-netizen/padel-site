@@ -2,7 +2,7 @@
 // Directa nunca envía mensajes: esto solo arma el enlace wa.me con el texto.
 // Cada club puede cambiar los textos en club_settings.whatsapp_templates (D-18).
 
-export type TemplateKey = "por_vencer" | "vencido" | "desplazada" | "reabierta" | "cancelada";
+export type TemplateKey = "por_vencer" | "vencido" | "desplazada" | "reabierta" | "cancelada" | "clase_recordatorio" | "clase_cancelada" | "torneo_cancelado";
 
 export const DEFAULT_TEMPLATES: Record<TemplateKey, string> = {
   por_vencer:
@@ -15,6 +15,12 @@ export const DEFAULT_TEMPLATES: Record<TemplateKey, string> = {
     "Hola {nombre}, te escribimos de {club}. Ya reabrimos la cancha: tu reserva del {fecha} a las {hora} (folio {folio}) sigue en pie.",
   cancelada:
     "Hola {nombre}, te escribimos de {club}. Cancelamos tu reserva del {fecha} a las {hora} (folio {folio}). Motivo: {motivo}. {pago}Si quieres otro horario, dinos por aquí y te lo apartamos.",
+  clase_recordatorio:
+    "Hola {nombre}, te escribimos de {club}. Te recordamos tu clase de {clase} el {fecha} a las {hora} con {profesor}. Si no puedes venir, avísanos por aquí para darle tu lugar a alguien más.",
+  clase_cancelada:
+    "Hola {nombre}, te escribimos de {club}. La clase de {clase} del {fecha} a las {hora} no se va a dar. Perdón por el cambio. Si quieres, te apartamos lugar en la siguiente.",
+  torneo_cancelado:
+    "Hola {nombre}, te escribimos de {club}. El torneo {torneo} ({fecha}) se canceló. {pago}Gracias por inscribirse; les avisamos del próximo.",
 };
 
 export const TEMPLATE_LABEL: Record<TemplateKey, string> = {
@@ -23,6 +29,9 @@ export const TEMPLATE_LABEL: Record<TemplateKey, string> = {
   desplazada: "Avisar cierre",
   reabierta: "Avisar reapertura",
   cancelada: "Avisar cancelación",
+  clase_recordatorio: "Recordar clase",
+  clase_cancelada: "Avisar clase cancelada",
+  torneo_cancelado: "Avisar torneo cancelado",
 };
 
 /** Frase sobre el dinero ya pagado en una reserva cancelada (vacía si no pagó nada). */

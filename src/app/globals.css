@@ -899,3 +899,15 @@ html:has(.plan.pa), html:has(.plan.pa) body { background: #0b0f12; }
 .panel .p-notify.danger { border-color: #5a2b25; background: #1f1412; }
 .panel .mp.on, .panel .mp[aria-pressed=true] { border-color: #d4f53c; color: #d4f53c; }
 .panel .p-danger { background: #ff8a7a; color: #2a0d08; }
+.panel .p-notify-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.panel .p-notify-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 40px; border-top: 1px solid #222c31; }
+.panel .p-notify-list li:first-child { border-top: 0; }
+.panel .p-cap { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.panel .p-cap .mp { min-width: 40px; }
+.panel .p-mp-danger { border-color: #5a2b25; color: #ff8a7a; }
+.panel .p-act-tools { display: grid; gap: 10px; border-top: 1px solid #222c31; padding-top: 10px; }
+.panel .p-act-s li .p-pair-act { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.panel .p-newclass { border-color: #3a5a2b; }
+.panel .p-newclass-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.panel .p-newclass-grid label { display: grid; gap: 4px; font-size: 13px; color: #9aa7ad; }
+.panel details.p-sess-more > summary { cursor: pointer; font-size: 13px; color: #d4f53c; list-style: none; min-height: 36px; display: flex; align-items: center; }
