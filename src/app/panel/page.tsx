@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LinkPending } from "./link-pending";
 import { Suspense } from "react";
-import { io } from "next/cache";
+import { cacheLife, io } from "next/cache";
 import { Ball } from "@/components/ball";
 import { requireStaff } from "@/lib/staff";
 import { createClient } from "@/lib/supabase/server";
@@ -49,6 +49,10 @@ function PanelSkeleton() {
 }
 
 async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["searchParams"] }) {
+  // Privada (por usuario, nunca en caché del servidor): así las pestañas se pueden precargar
+  // con los datos de esta sesión y abrir al instante. AutoRefresh y las acciones la renuevan.
+  "use cache: private";
+  cacheLife({ stale: 30, revalidate: 30, expire: 300 });
   await io(); // Sesión y agenda dependen de la hora actual: siempre por solicitud.
   const staff = await requireStaff();
   const tz = staff.club.timezone;
