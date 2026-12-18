@@ -7,6 +7,7 @@ import { createPublicClient } from "@/lib/supabase/public";
 import { nextDays } from "@/lib/format";
 import { BookingFlow } from "./booking-flow";
 import { PlanFlow, type PlanBracket } from "./plan-flow";
+import { toIdentity } from "@/components/club-identity";
 
 export const metadata: Metadata = { title: "Reserva tu cancha" };
 
@@ -28,6 +29,9 @@ async function ClubBooking({ params }: { params: PageProps<"/[club]">["params"] 
   if (!club) notFound();
   await io(); // Los días disponibles dependen de la fecha actual.
   const days = nextDays(club.timezone, 7);
+  const { data: idRow } = await supabase.from("club_identity")
+    .select("style, hero_image_url, hero_title, hero_lead, hero_note, instagram, gallery").eq("club_id", club.club_id).maybeSingle();
+  const identity = toIdentity(idRow);
 
   // La experiencia depende del plan del club (D-18): mismo sistema, otra manera de elegir.
   if (club.plan === "directa") {
@@ -37,13 +41,16 @@ async function ClubBooking({ params }: { params: PageProps<"/[club]">["params"] 
           slug,
           name: club.name,
           color: club.primary_color ?? "#0d6b48",
+          accent: club.accent_color ?? "#5cc8f2",
           timeZone: club.timezone,
           city: club.city,
+          tagline: club.tagline,
           venueId: club.venue_id,
           durations: club.allowed_durations_minutes,
           cancellationPolicy: club.cancellation_policy,
         }}
         days={days}
+        identity={identity}
       />
     );
   }
@@ -60,8 +67,8 @@ async function ClubBooking({ params }: { params: PageProps<"/[club]">["params"] 
     supabase.rpc("public_promotions", { p_club_id: club.club_id }),
     supabase.rpc("club_has_promo_codes", { p_club_id: club.club_id }),
     club.plan === "arena" ? supabase.rpc("club_brackets", { p_club_id: club.club_id }) : Promise.resolve({ data: [] }),
-    supabase.from("club_kitchens").select("name, tagline, hours, note, accent_color").eq("club_id", club.club_id).eq("is_active", true).maybeSingle(),
-    supabase.from("menu_items").select("id, section, name, description, price_cents").eq("club_id", club.club_id).eq("is_active", true).order("sort").order("name"),
+    club.plan !== "arena" ? Promise.resolve({ data: null }) : supabase.from("club_kitchens").select("name, tagline, hours, note, accent_color").eq("club_id", club.club_id).eq("is_active", true).maybeSingle(),
+    club.plan !== "arena" ? Promise.resolve({ data: [] }) : supabase.from("menu_items").select("id, section, name, description, price_cents").eq("club_id", club.club_id).eq("is_active", true).order("sort").order("name"),
   ]);
   const courtLabel = new Map((courts ?? []).map((c) => [c.id, c.label]));
   const board = boardRes.data ?? [];
@@ -93,6 +100,7 @@ async function ClubBooking({ params }: { params: PageProps<"/[club]">["params"] 
       }}
       days={days}
       brackets={[...brackets.values()]}
+      identity={identity}
       kitchen={kitchen && menu?.length ? {
         name: kitchen.name, tagline: kitchen.tagline, hours: kitchen.hours, note: kitchen.note, accent: kitchen.accent_color,
         items: menu.map((m) => ({ id: m.id, section: m.section, name: m.name, description: m.description, priceCents: m.price_cents })),

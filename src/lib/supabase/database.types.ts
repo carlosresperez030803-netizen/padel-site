@@ -179,6 +179,12 @@ isOneToOne: false
       referencedColumns: ["club_id","id"]
     }
                   ]
+                },"club_identity": {
+                  Row: { "club_id": string,"gallery": Json,"hero_image_url": string | null,"hero_lead": string | null,"hero_note": string | null,"hero_title": string | null,"instagram": string | null,"style": string,"updated_at": string }
+                  ComputedFields: never
+                  Insert: { "club_id": string,"gallery"?: Json,"hero_image_url"?: string | null,"hero_lead"?: string | null,"hero_note"?: string | null,"hero_title"?: string | null,"instagram"?: string | null,"style"?: string,"updated_at"?: string }
+                  Update: { "club_id"?: string,"gallery"?: Json,"hero_image_url"?: string | null,"hero_lead"?: string | null,"hero_note"?: string | null,"hero_title"?: string | null,"instagram"?: string | null,"style"?: string,"updated_at"?: string }
+                  Relationships: []
                 },"club_kitchens": {
                   Row: { "accent_color": string | null,"club_id": string,"hours": string | null,"is_active": boolean,"name": string,"note": string | null,"tagline": string | null,"updated_at": string }
                   ComputedFields: never

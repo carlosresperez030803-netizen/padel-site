@@ -1,0 +1,184 @@
+/* ─── Estilos de club ────────────────────────────────────────────────────────
+   Dos diseños del producto que cualquier club puede elegir (D-18). Visten las tres versiones
+   (Directa, Club y Arena) sin cambiar cómo se reserva. Los colores salen de la marca del club:
+   --brand (principal) y --accent (secundario).
+   · comunidad: cercano, de amigos. Gesto: el arco, la frase de la reserva y las fotos a mano.
+   · deportivo: energía y estilo de vida. Gesto: letra deportiva y el día como franja de luz. */
+
+[data-style] { --pelota: #e4ef3a; }
+[data-style] img { display: block; max-width: 100%; }
+
+/* ═════════════ COMUNIDAD ═════════════ */
+[data-style=comunidad] { --tinta: #0f1b3d; --gris: #5b6785; --papel: #f5f8fd; --linea: #dbe3f3; --suave: #eef3ff;
+  --d: var(--font-bricolage), system-ui, sans-serif; --b: var(--font-figtree), system-ui, sans-serif; --m: var(--font-caveat), cursive;
+  font-family: var(--b); }
+.directa[data-style=comunidad], .plan[data-style=comunidad] { background: var(--papel); color: var(--tinta); }
+.plan[data-style=comunidad] { --bg: var(--papel); --ink: var(--tinta); --mut: var(--gris); --card: #fff; --line: var(--linea); --soft: var(--suave); --on: var(--brand); --on-ink: #fff; }
+/* Arena de comunidad: la misma casa, de noche bajo las luces. */
+.plan.pa[data-style=comunidad] { --bg: #0d1733; --ink: #eef3ff; --mut: #9fb0d6; --card: rgba(255,255,255,.05); --line: rgba(255,255,255,.1); --soft: rgba(255,255,255,.07);
+  --on: var(--accent); --on-ink: #0d1733; background: radial-gradient(120% 50% at 50% 0%, #1b2b5e, #0d1733 70%); color: var(--ink); }
+
+[data-style=comunidad] .id-top { display: flex; align-items: center; gap: 12px; padding: 14px 20px; max-width: 1120px; margin: 0 auto; }
+[data-style=comunidad] .id-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; min-width: 0; }
+[data-style=comunidad] .id-logo b { display: block; font: 700 17px/1.05 var(--d); letter-spacing: -.01em; }
+[data-style=comunidad] .id-logo small { display: block; font-size: 12px; color: var(--gris); }
+.pa[data-style=comunidad] .id-logo small { color: var(--mut); }
+[data-style=comunidad] .id-mark .id-ink { fill: var(--tinta); } [data-style=comunidad] .id-mark .id-post { stroke: var(--accent); }
+.pa[data-style=comunidad] .id-mark .id-ink { fill: var(--brand); }
+[data-style=comunidad] .id-mine { margin-left: auto; flex: none; font-weight: 600; font-size: 15px; padding: 9px 14px; border-radius: 999px; border: 1.5px solid var(--linea); background: #fff; text-decoration: none; color: var(--tinta); }
+.pa[data-style=comunidad] .id-mine { background: transparent; color: var(--ink); border-color: var(--line); }
+
+[data-style=comunidad] .id-grid { display: grid; gap: 22px; padding: 6px 20px 10px; max-width: 1120px; margin: 0 auto; }
+[data-style=comunidad] .id-arch { position: relative; border-radius: 999px 999px 18px 18px; overflow: hidden; aspect-ratio: 4 / 4.2; background: var(--brand); }
+[data-style=comunidad] .id-arch img { width: 100%; height: 100%; object-fit: cover; }
+[data-style=comunidad] .id-arch::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 10px rgba(255,255,255,.18); }
+[data-style=comunidad] .id-note { position: absolute; right: 14px; bottom: 14px; font: 600 25px/1 var(--m); color: #fff; transform: rotate(-4deg); text-shadow: 0 1px 8px rgba(0,0,0,.4); }
+[data-style=comunidad] .id-copy h1 { font: 800 clamp(44px, 12vw, 88px)/.92 var(--d); letter-spacing: -.035em; color: var(--brand); margin: 0; }
+.pa[data-style=comunidad] .id-copy h1 { color: #fff; }
+[data-style=comunidad] .id-lead { font-size: 18px; color: var(--gris); max-width: 34ch; margin: 12px 0 0; }
+.pa[data-style=comunidad] .id-lead { color: var(--mut); }
+[data-style=comunidad] .id-cta { display: inline-flex; margin-top: 20px; background: var(--pelota); color: var(--tinta); font: 700 17px var(--b); padding: 15px 22px;
+  border-radius: 999px; text-decoration: none; box-shadow: 0 2px 0 var(--tinta); }
+[data-style=comunidad] .id-cta:active { transform: translateY(2px); box-shadow: none; }
+[data-style=comunidad] .id-today { display: flex; gap: 8px; align-items: center; margin-top: 14px; font-size: 14px; color: var(--gris); }
+[data-style=comunidad] .id-today i { width: 8px; height: 8px; border-radius: 50%; background: #1f8a5b; box-shadow: 0 0 0 4px #d6f0e3; }
+
+/* La frase de la reserva */
+[data-style=comunidad] .id-frase { font: 600 21px/1.8 var(--d); letter-spacing: -.01em; margin: 4px 0 6px; }
+[data-style=comunidad] .id-frase b { display: inline-block; font-weight: 700; color: var(--brand); background: var(--suave); border-radius: 12px; padding: 0 10px 2px; line-height: 1.35; border-bottom: 3px solid color-mix(in srgb, var(--brand) 22%, white); }
+.pa[data-style=comunidad] .id-frase b { color: var(--accent); background: rgba(255,255,255,.08); border-bottom-color: rgba(255,255,255,.15); }
+[data-style=comunidad] .id-frase b.id-empty { color: #8796bd; background: transparent; border: 2px dashed #c8d6fb; }
+.pa[data-style=comunidad] .id-frase b.id-empty { color: var(--mut); border-color: rgba(255,255,255,.2); }
+
+/* Controles de la reserva con la letra y las formas del club */
+[data-style=comunidad] h2, [data-style=comunidad] .pl-h2, [data-style=comunidad] .pl-form h2 { font-family: var(--d); font-style: normal; text-transform: none; letter-spacing: -.02em; }
+[data-style=comunidad] .pl-step, [data-style=comunidad] .d-q { font: 700 18px var(--d); }
+[data-style=comunidad] .pl-tabs button { font: 700 16px var(--b); }
+[data-style=comunidad] .pl-days button, [data-style=comunidad] .pl-hours button, [data-style=comunidad] .pl-hourbar button,
+[data-style=comunidad] .d-day, [data-style=comunidad] .d-h { border-radius: 16px; border: 1.5px solid var(--linea); box-shadow: none; }
+.pa[data-style=comunidad] .pl-days button, .pa[data-style=comunidad] .pl-hourbar button { border-color: var(--line); }
+[data-style=comunidad] .pl-days b, [data-style=comunidad] .pl-hours b, [data-style=comunidad] .pl-hourbar b,
+[data-style=comunidad] .d-day b, [data-style=comunidad] .d-h b { font-family: var(--d); font-style: normal; }
+[data-style=comunidad] .pl-courts b { font: 800 28px/1 var(--d); font-style: normal; }
+[data-style=comunidad] .d-on { background: var(--brand) !important; border-color: var(--brand) !important; }
+[data-style=comunidad] .d-h small { color: var(--brand); } [data-style=comunidad] .d-h.d-on small, [data-style=comunidad] .d-on small { color: #cfe0ff !important; }
+[data-style=comunidad] .pl-cta, [data-style=comunidad] .d-cta { background: var(--pelota) !important; color: var(--tinta) !important; border-radius: 999px; box-shadow: 0 2px 0 var(--tinta) !important; font-family: var(--b); }
+.directa[data-style=comunidad] { color: var(--tinta); }
+.directa[data-style=comunidad] > div { background: var(--papel); }
+.directa[data-style=comunidad] .d-main { background: var(--papel); margin-top: 18px; }
+.directa[data-style=comunidad] .d-card, [data-style=comunidad] .pl-card { border-radius: 22px; }
+.directa[data-style=comunidad] .d-dur { background: var(--suave); }
+.directa[data-style=comunidad] .d-dur button[aria-pressed=true] { color: var(--brand); }
+.directa[data-style=comunidad] .d-steps li[aria-current=step] span { background: var(--brand); }
+
+/* Fotos del club */
+[data-style=comunidad] .id-wall { padding: 48px 20px 0; max-width: 1120px; margin: 0 auto; width: 100%; }
+[data-style=comunidad] .id-wall h2 { font: 800 clamp(34px, 8vw, 56px)/.95 var(--d); letter-spacing: -.03em; margin: 0; }
+[data-style=comunidad] .id-wall > p { color: var(--gris); margin-top: 8px; }
+.pa[data-style=comunidad] .id-wall > p { color: var(--mut); }
+[data-style=comunidad] .id-polas { display: flex; gap: 14px; overflow-x: auto; padding: 16px 20px 28px; margin: 4px -20px 0; scrollbar-width: none; }
+[data-style=comunidad] .id-pola { flex: none; width: 210px; margin: 0; background: #fff; padding: 10px 10px 4px; border-radius: 6px; box-shadow: 0 10px 24px -14px rgba(15,27,61,.5); }
+[data-style=comunidad] .id-pola:nth-child(odd) { transform: rotate(-2.2deg); } [data-style=comunidad] .id-pola:nth-child(even) { transform: rotate(1.8deg) translateY(8px); }
+[data-style=comunidad] .id-pola img { aspect-ratio: 1; width: 100%; object-fit: cover; border-radius: 3px; }
+[data-style=comunidad] .id-pola figcaption { font: 600 22px/1.1 var(--m); color: var(--tinta); padding: 8px 2px 4px; }
+
+@media (min-width: 860px) {
+  [data-style=comunidad] .id-grid { grid-template-columns: 1fr 1fr; align-items: center; gap: 56px; padding-bottom: 24px; }
+  [data-style=comunidad] .id-copy { order: -1; }
+  [data-style=comunidad] .id-arch { aspect-ratio: 4 / 4.4; max-height: 560px; }
+}
+
+/* ═════════════ DEPORTIVO ═════════════ */
+[data-style=deportivo] { --noche: #0e0c3a; --hueso: #f4f5fb; --gris: #5d6380; --linea: #e3e5f2;
+  --x: var(--font-archivo), system-ui, sans-serif; --s: var(--font-dmserif), Georgia, serif; font-family: var(--x); }
+.directa[data-style=deportivo], .plan[data-style=deportivo] { background: var(--hueso); color: var(--noche); }
+.plan[data-style=deportivo] { --bg: var(--hueso); --ink: var(--noche); --mut: var(--gris); --card: #fff; --line: var(--linea); --soft: #eceef8; --on: var(--noche); --on-ink: #fff; }
+/* Arena deportivo: la noche del club, en violeta profundo y neón. */
+.plan.pa[data-style=deportivo] { --bg: var(--noche); --ink: #fff; --mut: #b4b1e6; --card: rgba(255,255,255,.06); --line: rgba(255,255,255,.12); --soft: rgba(255,255,255,.08);
+  --on: var(--accent); --on-ink: var(--noche); background: radial-gradient(120% 50% at 50% 0%, #2a1f7a, var(--noche) 70%); color: #fff; }
+
+[data-style=deportivo] .id-display { font-family: var(--x); font-style: italic; font-weight: 900; font-stretch: 68%; text-transform: uppercase; letter-spacing: -.01em; line-height: .86; margin: 0; }
+[data-style=deportivo] .id-hero { position: relative; overflow: hidden; background: var(--brand); color: #fff; }
+[data-style=deportivo] .id-photo { position: absolute; inset: 0; }
+[data-style=deportivo] .id-photo img { width: 100%; height: 100%; object-fit: cover; mix-blend-mode: luminosity; opacity: .38; }
+[data-style=deportivo] .id-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--brand) 20%, transparent), var(--brand) 88%); }
+[data-style=deportivo] .id-ball-big { position: absolute; right: -80px; top: -50px; width: 180px; height: 180px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--accent) 60%, white), var(--accent) 45%, color-mix(in srgb, var(--accent) 80%, black)); box-shadow: 0 30px 60px -20px rgba(0,0,0,.5); }
+[data-style=deportivo] .id-ball-big::before, [data-style=deportivo] .id-ball-big::after { content: ""; position: absolute; inset: -6% 52% -6% -40%; border: 6px solid rgba(255,255,255,.85); border-radius: 50%; }
+[data-style=deportivo] .id-ball-big::after { inset: -6% -40% -6% 52%; }
+[data-style=deportivo] .id-in { position: relative; max-width: 1180px; margin: 0 auto; padding: 0 20px 18px; }
+[data-style=deportivo] .id-top { display: flex; align-items: center; gap: 10px; height: 68px; }
+[data-style=deportivo] .id-logo { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; min-width: 0; }
+[data-style=deportivo] .id-logo b { font: italic 900 21px/1 var(--x); font-stretch: 70%; text-transform: uppercase; }
+[data-style=deportivo] .id-logo small { display: none; }
+[data-style=deportivo] .id-mark .id-ball { fill: var(--accent); }
+[data-style=deportivo] .id-mine { margin-left: auto; flex: none; color: #fff; text-decoration: none; font-weight: 700; font-size: 15px; padding: 9px 14px; border-radius: 999px; background: rgba(255,255,255,.16); }
+[data-style=deportivo] .id-hero h1 { font-size: clamp(64px, 19.5vw, 200px); margin-top: 14px; }
+[data-style=deportivo] .id-hero h1 span { display: block; }
+[data-style=deportivo] .id-hero h1 em { font-style: inherit; color: var(--accent); margin-right: .12em; }
+[data-style=deportivo] .id-lead { font-size: 18px; max-width: 32ch; margin: 18px 0 0; color: #dfe3ff; }
+[data-style=deportivo] .id-cta { display: inline-flex; margin-top: 22px; background: var(--accent); color: var(--noche); font: italic 900 19px var(--x); font-stretch: 80%;
+  text-transform: uppercase; padding: 16px 24px; border-radius: 999px; text-decoration: none; }
+[data-style=deportivo] .id-today { display: flex; gap: 10px; align-items: center; margin: 30px 0 0; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.2); font-weight: 600; font-size: 15px; }
+[data-style=deportivo] .id-today i { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 25%, transparent); }
+
+/* Letra deportiva en la reserva */
+[data-style=deportivo] .pl-step, [data-style=deportivo] .d-q, [data-style=deportivo] h2, [data-style=deportivo] .pl-h2, [data-style=deportivo] .pl-form h2 {
+  font-family: var(--x); font-style: italic; font-weight: 900; font-stretch: 70%; text-transform: uppercase; letter-spacing: 0; }
+[data-style=deportivo] .pl-step, [data-style=deportivo] .d-q { font-size: 24px; color: var(--brand); }
+.pa[data-style=deportivo] .pl-step { color: var(--accent); }
+[data-style=deportivo] .pl-tabs button { font: italic 900 19px var(--x); font-stretch: 72%; text-transform: uppercase; }
+[data-style=deportivo] .pl-tabs [aria-selected=true] { border-color: var(--accent); }
+.plan:not(.pa)[data-style=deportivo] .pl-tabs [aria-selected=true] { color: var(--brand); border-color: var(--brand); }
+[data-style=deportivo] .pl-days b, [data-style=deportivo] .pl-hours b, [data-style=deportivo] .pl-hourbar b, [data-style=deportivo] .d-day b, [data-style=deportivo] .d-h b,
+[data-style=deportivo] .pl-courts b { font-family: var(--x); font-style: italic; font-weight: 900; font-stretch: 72%; }
+[data-style=deportivo] .pl-days button, [data-style=deportivo] .d-day { border-radius: 16px; }
+[data-style=deportivo] .d-on, [data-style=deportivo] .pl-days [aria-pressed=true] { background: var(--noche) !important; border-color: var(--noche) !important; color: #fff !important; }
+.pa[data-style=deportivo] .pl-days [aria-pressed=true] { background: var(--accent) !important; color: var(--noche) !important; border-color: var(--accent) !important; }
+[data-style=deportivo] .d-on small, [data-style=deportivo] .pl-days [aria-pressed=true] small { color: var(--accent) !important; opacity: 1; }
+.pa[data-style=deportivo] .pl-days [aria-pressed=true] small { color: var(--noche) !important; }
+[data-style=deportivo] .pl-cta, [data-style=deportivo] .d-cta { background: var(--accent) !important; color: var(--noche) !important; border-radius: 999px; box-shadow: none !important;
+  font: italic 900 18px var(--x); font-stretch: 80%; text-transform: uppercase; }
+
+/* El día como franja de luz: cada hora toma el color de su momento, del amanecer a la noche. */
+[data-style=deportivo] .pl-hours button, [data-style=deportivo] .pl-hourbar button, [data-style=deportivo] .d-h {
+  --t: clamp(0, calc((var(--hr, 12) - 6) / 17), 1);
+  border: 0 !important; border-radius: 14px; box-shadow: none;
+  background-image: linear-gradient(90deg, #ffd9a8 0%, #fff1a6 12%, #d9f1ff 30%, #bfe3ff 50%, #ffc78f 66%, #ff8f7a 72%, #5a3fb4 80%, #2a1f7a 88%, #0e0c3a 100%) !important;
+  background-size: 1800% 100% !important; background-position: calc(var(--t) * 100%) 0 !important; color: var(--noche) !important; }
+
+[data-style=deportivo] .pl-hours button small, [data-style=deportivo] .pl-hourbar button small, [data-style=deportivo] .d-h small { color: inherit !important; opacity: .8; }
+[data-style=deportivo] .pl-hours [aria-pressed=true], [data-style=deportivo] .pl-hourbar [aria-pressed=true], [data-style=deportivo] .d-h.d-on {
+  background-image: none !important; background: var(--accent) !important; color: var(--noche) !important; outline: 3px solid var(--noche); outline-offset: -3px; }
+.pa[data-style=deportivo] .pl-hourbar [aria-pressed=true] { outline-color: #fff; }
+[data-style=deportivo] .pl-hours button:disabled, [data-style=deportivo] .pl-hourbar button:disabled, [data-style=deportivo] .d-h:disabled { opacity: .35; }
+
+.directa[data-style=deportivo] > div { background: var(--hueso); }
+.directa[data-style=deportivo] .d-main { background: var(--hueso); margin-top: 0; padding-top: 26px; }
+.directa[data-style=deportivo] .d-dur button[aria-pressed=true], .plan:not(.pa)[data-style=deportivo] .pl-seg [aria-pressed=true] { background: var(--brand); color: #fff; }
+.directa[data-style=deportivo] .d-steps li[aria-current=step] span { background: var(--brand); }
+
+/* Cierre */
+[data-style=deportivo] .id-close { margin-top: 56px; background: var(--brand); color: #fff; padding: 32px 20px 36px; }
+.pa[data-style=deportivo] .id-close { background: transparent; border-top: 1px solid var(--line); }
+[data-style=deportivo] .id-close .id-display { font-size: clamp(56px, 16vw, 150px); color: var(--accent); max-width: 1180px; margin: 0 auto; }
+[data-style=deportivo] .id-close a { display: block; max-width: 1180px; margin: 14px auto 0; color: #dfe3ff; font-weight: 700; }
+
+@media (min-width: 860px) {
+  [data-style=deportivo] .id-ball-big { right: 6%; top: 120px; width: 320px; height: 320px; }
+  [data-style=deportivo] .id-in { padding-bottom: 26px; }
+}
+@media (prefers-reduced-motion: reduce) { [data-style] * { transition: none !important; } }
+
+/* Ajustes finos compartidos */
+[data-style=deportivo] .id-mine { background: color-mix(in srgb, var(--brand) 70%, black); }
+.pa[data-style=deportivo] .pl-mapwrap { background: color-mix(in srgb, var(--noche) 80%, black); }
+.pa[data-style=comunidad] .pl-mapwrap { background: #0a1229; }
+[data-style] .pl-tabs { overflow-x: auto; scrollbar-width: none; }
+[data-style] .pl-tabs::-webkit-scrollbar { display: none; }
+[data-style] .pl-tabs button { flex: none; white-space: nowrap; }
+[data-style=deportivo] :is(.pl-hours button, .pl-hourbar button, .d-h):is([style*="--hr: 2"], [style*="--hr:2"]):not([aria-pressed=true]):not(.d-on) { color: #fff !important; }
+/* La cocina conserva su propia marca dentro de cualquier estilo. */
+[data-style] .pl-kitchen h2 { font: 400 44px/1.05 var(--font-dmserif), Georgia, serif; font-style: normal; text-transform: none; letter-spacing: 0; color: var(--kitchen); }
+[data-style] .pl-kitchen li b { font-family: var(--font-dmserif), Georgia, serif; font-weight: 400; font-size: 19px; }
+@media (max-width: 859px) { [data-style=deportivo] .id-ball-big { top: 76px; right: -110px; width: 190px; height: 190px; } }

@@ -21,6 +21,7 @@ import {
 import { Bracket, type BracketMatch } from "@/components/bracket";
 import { useRoving } from "@/lib/use-roving";
 import { ArenaMap } from "./arena-map";
+import { BookingSentence, IdentityClosing, IdentityHero, type ClubIdentity } from "@/components/club-identity";
 
 // Club («¿Qué quieres reservar?») y Arena («¿En qué cancha quieres jugar?») comparten la misma
 // agenda, retención y folio que Directa. Cambia cómo se elige: por cancha o sobre el mapa.
@@ -76,6 +77,7 @@ export function PlanFlow(props: {
   promos: PlanPromo[];
   brackets: PlanBracket[];
   kitchen?: PlanKitchen | null;
+  identity?: ClubIdentity | null;
 }) {
   const { variant, club, courts } = props;
   const arena = variant === "arena";
@@ -87,9 +89,12 @@ export function PlanFlow(props: {
   const tabsRef = useRoving<HTMLDivElement>({ activate: true });
 
   return (
-    <div className={`plan ${arena ? "pa" : "pc"} min-h-dvh`} style={{ "--brand": club.color, "--accent": club.accent } as React.CSSProperties}>
+    <div className={`plan ${arena ? "pa" : "pc"} min-h-dvh`} data-style={props.identity?.style} style={{ "--brand": club.color, "--accent": club.accent } as React.CSSProperties}>
       <div className="mx-auto flex min-h-dvh max-w-[520px] flex-col md:max-w-[1100px]">
         <a href="#pl-panel" className="skip">Saltar a reservar</a>
+        {props.identity ? (
+          <IdentityHero identity={props.identity} slug={club.slug} name={club.name} city={club.city} tagline={club.tagline} />
+        ) : (<>
         <header className="pl-hdr">
           <div className="pl-logo">
             <Mark />
@@ -107,6 +112,8 @@ export function PlanFlow(props: {
             <span>{courts.length} canchas{courts.every((c) => c.covered) ? " techadas" : ""} · reserva, renta equipo y toma clases</span>
           </section>
         )}
+        </>)}
+        <span id="reservar" />
         <PromoBanner promos={props.promos} />
         <div className="pl-tabs" role="tablist" aria-label="Qué quieres hacer" ref={tabsRef}>
           {tabs.map(([k, n]) => (
@@ -120,6 +127,7 @@ export function PlanFlow(props: {
         {tab === "fijo" && <FixedRequest club={club} hours={props.hours} />}
         {tab === "cocina" && props.kitchen && <KitchenMenu kitchen={props.kitchen} />}
         </div>
+        {props.identity && <IdentityClosing identity={props.identity} />}
         <footer className="site-foot">
           <Link href={`/${club.slug}/privacidad`} prefetch={false}>Aviso de privacidad</Link>
           <Link href={`/panel?club=${club.slug}`} prefetch={false}>Acceso organizador</Link>
@@ -141,7 +149,7 @@ function Mark() {
 }
 
 // ─── Reserva de cancha ──────────────────────────────────────────────────────
-function CourtBooking({ variant, club, days, courts }: Parameters<typeof PlanFlow>[0]) {
+function CourtBooking({ variant, club, days, courts, identity }: Parameters<typeof PlanFlow>[0]) {
   const arena = variant === "arena";
   const tz = club.timeZone;
   const [day, setDay] = useState(days[0].date);
@@ -344,6 +352,13 @@ function CourtBooking({ variant, club, days, courts }: Parameters<typeof PlanFlo
       <div className="min-w-0">
         {step === "cancha" ? (
           <>
+            {identity?.style === "comunidad" && (() => {
+              const i = days.findIndex((d) => d.date === day);
+              const h = picked?.startsAt ?? (arena ? shownHour : null);
+              const c = hold ? hold.courtLabel : !arena ? courts.find((x) => x.id === courtId)?.label : null;
+              return <BookingSentence day={i === 0 ? "hoy" : i === 1 ? "mañana" : `el ${days[i].weekday} ${days[i].day}`} minutes={duration}
+                hour={h ? timeIn(h, tz) : null} court={c ? `cancha ${c}` : null} />;
+            })()}
             <h2 className="pl-step"><i>1</i>¿Qué día?</h2>
             <div className="pl-days" role="group" aria-label="Día" ref={daysRef}>
               {days.map((d, i) => (
@@ -371,7 +386,7 @@ function CourtBooking({ variant, club, days, courts }: Parameters<typeof PlanFlo
                   {hours.map((h) => {
                     const n = freeAt(h);
                     return (
-                      <button key={h} type="button" aria-pressed={shownHour === h} disabled={n === 0} onClick={() => { if (picked && picked.startsAt !== h) dropHold(); setHour(h); }}>
+                      <button key={h} type="button" aria-pressed={shownHour === h} disabled={n === 0} style={{ "--hr": Number(timeIn(h, tz).slice(0, 2)) } as React.CSSProperties} onClick={() => { if (picked && picked.startsAt !== h) dropHold(); setHour(h); }}>
                         <b>{timeIn(h, tz)}</b><small>{n === 0 ? "Llena" : `${n} libre${n > 1 ? "s" : ""}`}</small>
                       </button>
                     );
@@ -435,7 +450,7 @@ function CourtBooking({ variant, club, days, courts }: Parameters<typeof PlanFlo
                     const s = at(courtId, h);
                     const on = picked?.startsAt === h && picked.courtId === courtId;
                     return (
-                      <button key={h} type="button" disabled={!s?.isFree && !on} aria-pressed={on} data-h={h} onClick={pickHour}>
+                      <button key={h} type="button" disabled={!s?.isFree && !on} aria-pressed={on} data-h={h} onClick={pickHour} style={{ "--hr": Number(timeIn(h, tz).slice(0, 2)) } as React.CSSProperties}>
                         <b>{timeIn(h, tz)}</b><small>{on ? "Tuya" : s?.isFree ? (s.priceCents != null ? money(s.priceCents) : "") : "Ocupada"}</small>
                       </button>
                     );

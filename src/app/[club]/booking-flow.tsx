@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { ClubHero, Steps } from "@/components/club-hero";
+import { BookingSentence, IdentityClosing, IdentityHero, type ClubIdentity } from "@/components/club-identity";
 import { money, timeIn } from "@/lib/format";
 import { useRoving } from "@/lib/use-roving";
 import { getSlots, holdCourt, releaseHold, retryHold, submitBooking, type Hold, type Slot } from "./actions";
@@ -15,6 +16,8 @@ type Club = {
   venueId: string;
   durations: number[];
   cancellationPolicy: string | null;
+  tagline?: string | null;
+  accent?: string;
 };
 type Day = { date: string; weekday: string; day: number; month: string; long: string };
 
@@ -26,7 +29,7 @@ function mmss(s: number) {
   return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 }
 
-export function BookingFlow({ club, days }: { club: Club; days: Day[] }) {
+export function BookingFlow({ club, days, identity }: { club: Club; days: Day[]; identity?: ClubIdentity | null }) {
   const tz = club.timeZone;
   const [day, setDay] = useState(days[0].date);
   const [duration, setDuration] = useState(club.durations.includes(90) ? 90 : club.durations[0]);
@@ -193,21 +196,31 @@ export function BookingFlow({ club, days }: { club: Club; days: Day[] }) {
     );
 
   return (
-    <div className="directa min-h-dvh" style={{ "--brand": club.color } as React.CSSProperties}>
+    <div className="directa min-h-dvh" data-style={identity?.style} style={{ "--brand": club.color, "--accent": club.accent } as React.CSSProperties}>
       <div className="mx-auto flex min-h-dvh max-w-[460px] flex-col bg-[#fbfcfb] md:max-w-none">
-        <ClubHero
+        {identity ? (
+          <IdentityHero identity={identity} slug={club.slug} name={club.name} city={club.city} tagline={club.tagline ?? null} />
+        ) : <ClubHero
           slug={club.slug}
           name={club.name}
           city={club.city}
           title="Reserva tu cancha"
           lead={`${cityShort ? `En ${cityShort}. ` : ""}Elige la hora y te guardamos la cancha mientras completas tus datos.`}
-        />
+        />}
 
         <main id="reservar" className="d-main flex-1 px-[18px] pb-32 md:pb-14">
           <div className="min-w-0">
           <Steps current={step === "hora" ? 1 : 2} />
           {step === "hora" ? (
             <>
+              {identity?.style === "comunidad" && (
+                <BookingSentence
+                  day={dayWord(selectedDay, days)}
+                  minutes={duration}
+                  hour={picked ? timeIn(picked.startsAt, tz) : null}
+                  court={hold ? `cancha ${hold.courtLabel}` : picked ? "primera libre" : null}
+                />
+              )}
               <div className="d-sub">
                 <b className="capitalize">{selectedDay.month}</b>
                 <span>{cityShort ? `Hora de ${cityShort}` : "Hora del club"}</span>
@@ -244,6 +257,7 @@ export function BookingFlow({ club, days }: { club: Club; days: Day[] }) {
                     const left = full ? "Llena" : on ? "Tuya" : s.freeCourts === 1 ? "Última" : `${s.freeCourts} libres`;
                     return (
                       <button key={s.startsAt} type="button" disabled={full} aria-pressed={on} onClick={() => pick(s)}
+                        style={{ "--hr": Number(timeIn(s.startsAt, tz).slice(0, 2)) } as React.CSSProperties}
                         className={`d-h ${on ? "d-on" : ""} ${!full && !on && s.freeCourts === 1 ? "d-last" : ""}`}>
                         <b>{timeIn(s.startsAt, tz)}</b>
                         <small>{left}</small>
@@ -310,6 +324,7 @@ export function BookingFlow({ club, days }: { club: Club; days: Day[] }) {
             </div>
           </aside>
         </main>
+        {identity && <IdentityClosing identity={identity} />}
         <footer className="site-foot mb-24 md:mb-0">
           <a href={`/${club.slug}/privacidad`}>Aviso de privacidad</a>
           <a href={`/panel?club=${club.slug}`}>Acceso organizador</a>
@@ -321,4 +336,9 @@ export function BookingFlow({ club, days }: { club: Club; days: Day[] }) {
       </div>
     </div>
   );
+}
+
+function dayWord(d: Day, days: Day[]) {
+  const i = days.indexOf(d);
+  return i === 0 ? "hoy" : i === 1 ? "mañana" : `el ${d.weekday} ${d.day}`;
 }

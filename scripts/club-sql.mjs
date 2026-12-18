@@ -52,6 +52,13 @@ const Config = z.object({
     entryPesos: pesos, categories: z.array(z.object({ name: z.string().min(1).max(40), capacity: z.number().int().min(2).max(64) })).min(1),
   })).default([]),
   staff: z.array(z.object({ email: z.string().email(), role: z.enum(["owner", "reception"]) })).default([]),
+  // Identidad (opcional): estilo del producto y fotos, frases y galería del club.
+  identity: z.object({
+    style: z.enum(["comunidad", "deportivo"]), heroImage: z.string().url().startsWith("https://").optional(),
+    title: z.string().min(2).max(80).optional(), lead: z.string().max(200).optional(), note: z.string().max(40).optional(),
+    instagram: z.string().regex(/^[A-Za-z0-9._]{1,30}$/).optional(),
+    gallery: z.array(z.object({ url: z.string().url().startsWith("https://"), caption: z.string().max(40) })).max(8).default([]),
+  }).optional(),
   // Cocina del club (opcional): menú solo para consultar en la página de Club y Arena.
   kitchen: z.object({
     name: z.string().min(2).max(60), tagline: z.string().max(120).optional(), hours: z.string().max(120).optional(),
@@ -102,6 +109,11 @@ for (const h of c.hours) for (const d of h.days) out.push(`insert into public.op
 for (const r of c.rates) out.push(`insert into public.rates (club_id, venue_id, name, weekdays, starts_at, ends_at, duration_minutes, price_cents) values (${q(clubId)}, ${q(venueId)}, ${q(r.name)}, '{${r.days.join(",")}}', ${q(r.from)}, ${q(r.to)}, ${r.minutes}, ${cents(r.pesos)});`);
 for (const e of c.equipment) out.push(`insert into public.equipment_items (club_id, name, price_cents, stock) values (${q(clubId)}, ${q(e.name)}, ${cents(e.pesos)}, ${e.stock});`);
 for (const k of c.classes) out.push(`insert into public.classes (club_id, venue_id, court_id, title, coach, level, weekday, starts_at, duration_minutes, capacity, price_cents) values (${q(clubId)}, ${q(venueId)}, ${k.court ? q(courtIds[k.court]) : "null"}, ${q(k.title)}, ${q(k.coach)}, ${q(k.level)}, ${k.weekday}, ${q(k.at)}, ${k.minutes}, ${k.capacity}, ${cents(k.pesos)});`);
+if (c.identity) {
+  const i = c.identity;
+  out.push(`insert into public.club_identity (club_id, style, hero_image_url, hero_title, hero_lead, hero_note, instagram, gallery) values (${[clubId, i.style, i.heroImage, i.title, i.lead, i.note, i.instagram, JSON.stringify(i.gallery)].map(q).join(", ")});`);
+}
+if (c.kitchen && c.plan !== "arena") console.error("Aviso: la cocina solo se muestra en Arena.");
 if (c.kitchen) {
   const k = c.kitchen;
   out.push(`insert into public.club_kitchens (club_id, name, tagline, hours, note, accent_color) values (${[clubId, k.name, k.tagline, k.hours, k.note, k.accentColor].map(q).join(", ")});`);

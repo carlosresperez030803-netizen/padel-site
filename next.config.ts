@@ -10,7 +10,8 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' blob: data:${supabase ? ` ${supabase}` : ""}`,
+  // Fotos de muestra de los estilos de club (banco libre); las del club real irán en Supabase Storage.
+  `img-src 'self' blob: data: https://images.unsplash.com${supabase ? ` ${supabase}` : ""}`,
   "font-src 'self'",
   `connect-src 'self'${supabase ? ` ${supabase} ${supabase.replace(/^http/, "ws")}` : ""}`,
   "object-src 'none'",
