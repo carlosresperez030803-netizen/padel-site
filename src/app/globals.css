@@ -114,7 +114,7 @@ body {
 .panel .p-tag { font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: #2a343a; color: #cfd6d9; }
 .panel .p-tag.l { background: #d4f53c; color: #11160a; } .panel .p-tag.a { background: #e0b84a; color: #11160a; } .panel .p-tag.r { background: #ff8a7a; color: #11160a; }
 .panel .mp { border: 1px solid #3a464d; background: none; color: #e9eef0; border-radius: 8px; min-height: 36px; padding: 0 10px; font-size: 13px; }
-.panel .mp:hover { border-color: #d4f53c; color: #d4f53c; }
+@media (hover: hover) { .panel .mp:hover { border-color: #d4f53c; color: #d4f53c; } }
 .panel .p-cta { border: 0; border-radius: 12px; min-height: 48px; padding: 0 16px; font-weight: 700; background: #d4f53c; color: #11160a; }
 .panel .p-cta:disabled { opacity: .4; }
 .panel .p-in { background: #0d1114; border: 1px solid #3a464d; color: #e9eef0; border-radius: 10px; padding: 10px; font-size: 16px; }
@@ -299,7 +299,7 @@ body {
 
 /* ─── Panel: reserva por teléfono o mostrador (P66) ─────────────────────── */
 .panel .agb.pick { cursor: copy; }
-.panel .agb.pick:hover { background-image: linear-gradient(rgba(212,245,60,.035), rgba(212,245,60,.035)); }
+@media (hover: hover) { .panel .agb.pick:hover { background-image: linear-gradient(rgba(212,245,60,.035), rgba(212,245,60,.035)); } }
 .panel .blk.ghost { pointer-events: none; border: 1.5px dashed #d4f53c; background: rgba(212,245,60,.08); color: #d4f53c; }
 .panel .p-kick { font-size: 12px; font-weight: 700; color: #d4f53c; margin: 0 0 2px; }
 .panel .p-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: #0d1114; border: 1px solid #2a343a; }
@@ -344,7 +344,7 @@ body {
 .panel .p-cfg-wrap { display: grid; gap: 16px; }
 .panel .p-cfg-nav { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
 .panel .p-cfg-nav a { flex: none; padding: 7px 12px; border-radius: 999px; border: 1px solid #2a343a; font-size: 13px; color: #cfd6d9; }
-.panel .p-cfg-nav a:hover { border-color: #d4f53c; color: #d4f53c; }
+@media (hover: hover) { .panel .p-cfg-nav a:hover { border-color: #d4f53c; color: #d4f53c; } }
 .panel .p-cfg { scroll-margin-top: 70px; background: #11171b; border: 1px solid #222c31; border-radius: 18px; padding: 18px; }
 .panel .p-cfg header { margin-bottom: 14px; } .panel .p-cfg h2 { font: italic 800 22px var(--font-condensed); text-transform: uppercase; margin: 0; }
 .panel .p-cfg header p { color: #9aa6ab; font-size: 14px; margin: 2px 0 0; }
@@ -755,7 +755,7 @@ body {
 
 /* Agenda del panel: los espacios libres también se eligen con teclado. */
 .panel .ag-slot { position: absolute; left: 0; right: 0; border: 0; background: transparent; border-radius: 8px; z-index: 0; }
-.panel .ag-slot:hover { background: rgba(212,245,60,.06); }
+@media (hover: hover) { .panel .ag-slot:hover { background: rgba(212,245,60,.06); } }
 .panel .ag-slot:focus-visible { background: rgba(212,245,60,.12); outline: 2px solid #d4f53c; outline-offset: -2px; }
 .panel .agb .blk { z-index: 1; }
 
@@ -773,3 +773,31 @@ body {
 .panel .p-pair-x:disabled { opacity: .5; }
 .panel .p-pair-add { margin-top: 10px; display: grid; gap: 6px; justify-items: start; }
 .panel .p-pair-form { margin-top: 10px; display: grid; gap: 8px; padding: 12px; border: 1px solid rgba(255,255,255,.1); border-radius: 12px; background: rgba(255,255,255,.03); }
+
+/* ─── Panel en celular ──────────────────────────────────────────────────── */
+/* Sin franja blanca al final ni al recargar: el fondo de la página es el del panel. */
+html:has(.panel), html:has(.panel) body { background: #0b0f12; }
+/* iOS da a fecha y hora un ancho propio que se sale de la columna. */
+.panel input.p-in[type=date], .panel input.p-in[type=time], .panel input.p-in[type=datetime-local] {
+  -webkit-appearance: none; appearance: none; display: block; width: 100%; min-width: 0; min-height: 46px; text-align: left; }
+.panel input.p-in::-webkit-date-and-time-value { text-align: left; }
+.panel .p-in { min-width: 0; max-width: 100%; }
+
+@media (hover: none) {
+  /* En pantalla táctil los atajos de teclado no sirven. */
+  .panel .p-keys { display: none; }
+  /* Cada espacio libre muestra un «+» tenue: se ve dónde tocar para apartar. */
+  .panel .ag-slot::after { content: "+"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 18px; font-weight: 600; color: rgba(212,245,60,.22); }
+  .panel .ag-slot:active { background: rgba(212,245,60,.14); }
+  .panel .mp:active { border-color: #d4f53c; color: #d4f53c; }
+}
+
+@media (max-width: 767px) {
+  /* Indicadores del día en una tira deslizable: la agenda queda a la vista sin bajar una pantalla entera. */
+  .panel .p-stats { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; gap: 8px; }
+  .panel .p-stats::-webkit-scrollbar { display: none; }
+  .panel .p-stats div { flex: 0 0 auto; min-width: 118px; scroll-snap-align: start; padding: 8px 12px; }
+  .panel .p-stats b { font-size: 19px; }
+  /* Encabezado de canchas fijo al bajar por la agenda. */
+  .panel .agt { position: sticky; top: 49px; z-index: 3; background: #0b0f12; }
+}
