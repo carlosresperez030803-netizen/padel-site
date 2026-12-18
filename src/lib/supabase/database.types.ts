@@ -186,10 +186,10 @@ isOneToOne: false
                   Update: { "club_id"?: string,"gallery"?: Json,"hero_image_url"?: string | null,"hero_lead"?: string | null,"hero_note"?: string | null,"hero_title"?: string | null,"instagram"?: string | null,"style"?: string,"updated_at"?: string }
                   Relationships: []
                 },"club_kitchens": {
-                  Row: { "accent_color": string | null,"club_id": string,"hours": string | null,"is_active": boolean,"name": string,"note": string | null,"tagline": string | null,"updated_at": string }
+                  Row: { "accent_color": string | null,"club_id": string,"closes_at": string | null,"opens_at": string | null,"photo_url": string | null,"hours": string | null,"is_active": boolean,"name": string,"note": string | null,"tagline": string | null,"updated_at": string }
                   ComputedFields: never
-                  Insert: { "accent_color"?: string | null,"club_id": string,"hours"?: string | null,"is_active"?: boolean,"name": string,"note"?: string | null,"tagline"?: string | null,"updated_at"?: string }
-                  Update: { "accent_color"?: string | null,"club_id"?: string,"hours"?: string | null,"is_active"?: boolean,"name"?: string,"note"?: string | null,"tagline"?: string | null,"updated_at"?: string }
+                  Insert: { "accent_color"?: string | null,"club_id": string,"closes_at"?: string | null,"opens_at"?: string | null,"photo_url"?: string | null,"hours"?: string | null,"is_active"?: boolean,"name": string,"note"?: string | null,"tagline"?: string | null,"updated_at"?: string }
+                  Update: { "accent_color"?: string | null,"club_id"?: string,"closes_at"?: string | null,"opens_at"?: string | null,"photo_url"?: string | null,"hours"?: string | null,"is_active"?: boolean,"name"?: string,"note"?: string | null,"tagline"?: string | null,"updated_at"?: string }
                   Relationships: []
                 },"menu_items": {
                   Row: { "club_id": string,"created_at": string,"description": string | null,"id": string,"is_active": boolean,"name": string,"price_cents": number | null,"section": string,"sort": number }

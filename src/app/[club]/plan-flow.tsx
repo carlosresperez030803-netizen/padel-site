@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable @next/next/no-img-element -- fotos del club por URL; no dependen de optimización */
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
@@ -52,6 +53,7 @@ export type PlanPromo = { name: string; percentOff: number | null; amountOffCent
 export type PlanHours = { weekday: number; opens: string; closes: string };
 export type PlanKitchen = {
   name: string; tagline: string | null; hours: string | null; note: string | null; accent: string | null;
+  photo: string | null; opens: string | null; closes: string | null;
   items: { id: string; section: string; name: string; description: string | null; priceCents: number | null }[];
 };
 type Day = { date: string; weekday: string; day: number; month: string; long: string };
@@ -81,10 +83,12 @@ export function PlanFlow(props: {
 }) {
   const { variant, club, courts } = props;
   const arena = variant === "arena";
-  const tabs: [string, string][] = [["canchas", "Canchas"], ["clases", "Clases"]];
+  const tabs: [string, string][] = [["canchas", "Canchas"]];
+  // La cocina va justo después de canchas: es parte de la experiencia del club.
+  if (props.kitchen) tabs.push(["cocina", props.kitchen.name]);
+  tabs.push(["clases", "Clases"]);
   if (arena && (props.tournaments.length || props.brackets.length)) tabs.push(["torneo", "Torneo"]);
   tabs.push(["fijo", "Turno fijo"]);
-  if (props.kitchen) tabs.push(["cocina", "Cocina"]);
   const [tab, setTab] = useState("canchas");
   const tabsRef = useRoving<HTMLDivElement>({ activate: true });
 
@@ -113,9 +117,10 @@ export function PlanFlow(props: {
           </section>
         )}
         </>)}
+        {props.kitchen && <KitchenTeaser kitchen={props.kitchen} tz={club.timeZone} onOpen={() => { setTab("cocina"); document.getElementById("pl-tabs")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />}
         <span id="reservar" />
         <PromoBanner promos={props.promos} />
-        <div className="pl-tabs" role="tablist" aria-label="Qué quieres hacer" ref={tabsRef}>
+        <div className="pl-tabs" id="pl-tabs" role="tablist" aria-label="Qué quieres hacer" ref={tabsRef}>
           {tabs.map(([k, n]) => (
             <button key={k} id={`tab-${k}`} role="tab" type="button" aria-selected={tab === k} aria-controls="pl-panel" onClick={() => setTab(k)}>{n}</button>
           ))}
@@ -785,6 +790,7 @@ function KitchenMenu({ kitchen }: { kitchen: PlanKitchen }) {
   }
   return (
     <section className="pl-kitchen" style={kitchen.accent ? ({ "--kitchen": kitchen.accent } as React.CSSProperties) : undefined}>
+      {kitchen.photo && <img className="pl-k-photo" src={kitchen.photo} alt="" />}
       <header className="pl-k-head">
         <p className="pl-k-kicker">Dentro del club</p>
         <h2>{kitchen.name}</h2>
@@ -805,6 +811,39 @@ function KitchenMenu({ kitchen }: { kitchen: PlanKitchen }) {
         </div>
       ))}
       <p className="pl-k-note">{kitchen.note ?? "Pide en la barra del club."}</p>
+    </section>
+  );
+}
+
+// ¿Está abierta la cocina ahora? Se calcula en el navegador, con la hora del club.
+function useOpenNow(tz: string, opens: string | null, closes: string | null) {
+  const [now, setNow] = useState<string | null>(null);
+  useEffect(() => {
+    const tick = () => setNow(new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date()));
+    tick();
+    const t = setInterval(tick, 60_000);
+    return () => clearInterval(t);
+  }, [tz]);
+  if (!now || !opens || !closes) return null;
+  return now >= opens.slice(0, 5) && now < closes.slice(0, 5);
+}
+
+// Portada de la cocina en la página del club: invita a ver el menú (no se ordena desde aquí).
+function KitchenTeaser({ kitchen, tz, onOpen }: { kitchen: PlanKitchen; tz: string; onOpen: () => void }) {
+  const open = useOpenNow(tz, kitchen.opens, kitchen.closes);
+  const dishes = kitchen.items.slice(0, 3).map((i) => i.name);
+  return (
+    <section className="pl-kt" aria-labelledby="pl-kt-t" style={kitchen.accent ? ({ "--kitchen": kitchen.accent } as React.CSSProperties) : undefined}>
+      {kitchen.photo && <img src={kitchen.photo} alt="" className="pl-kt-photo" />}
+      <div className="pl-kt-in">
+        {open !== null && kitchen.opens && kitchen.closes && (
+          <p className={`pl-kt-state ${open ? "on" : ""}`}><i />{open ? `Abierto hasta las ${kitchen.closes.slice(0, 5)}` : `Abre a las ${kitchen.opens.slice(0, 5)}`}</p>
+        )}
+        <h2 id="pl-kt-t">{kitchen.name}</h2>
+        {kitchen.tagline && <p className="pl-kt-tag">{kitchen.tagline}</p>}
+        <p className="pl-kt-dishes">{dishes.join(" · ")}</p>
+        <button type="button" className="pl-kt-btn" onClick={onOpen}>Ver el menú</button>
+      </div>
     </section>
   );
 }

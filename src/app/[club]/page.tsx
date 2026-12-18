@@ -67,7 +67,7 @@ async function ClubBooking({ params }: { params: PageProps<"/[club]">["params"] 
     supabase.rpc("public_promotions", { p_club_id: club.club_id }),
     supabase.rpc("club_has_promo_codes", { p_club_id: club.club_id }),
     club.plan === "arena" ? supabase.rpc("club_brackets", { p_club_id: club.club_id }) : Promise.resolve({ data: [] }),
-    club.plan !== "arena" ? Promise.resolve({ data: null }) : supabase.from("club_kitchens").select("name, tagline, hours, note, accent_color").eq("club_id", club.club_id).eq("is_active", true).maybeSingle(),
+    club.plan !== "arena" ? Promise.resolve({ data: null }) : supabase.from("club_kitchens").select("name, tagline, hours, note, accent_color, photo_url, opens_at, closes_at").eq("club_id", club.club_id).eq("is_active", true).maybeSingle(),
     club.plan !== "arena" ? Promise.resolve({ data: [] }) : supabase.from("menu_items").select("id, section, name, description, price_cents").eq("club_id", club.club_id).eq("is_active", true).order("sort").order("name"),
   ]);
   const courtLabel = new Map((courts ?? []).map((c) => [c.id, c.label]));
@@ -102,7 +102,7 @@ async function ClubBooking({ params }: { params: PageProps<"/[club]">["params"] 
       brackets={[...brackets.values()]}
       identity={identity}
       kitchen={kitchen && menu?.length ? {
-        name: kitchen.name, tagline: kitchen.tagline, hours: kitchen.hours, note: kitchen.note, accent: kitchen.accent_color,
+        name: kitchen.name, tagline: kitchen.tagline, hours: kitchen.hours, note: kitchen.note, accent: kitchen.accent_color, photo: kitchen.photo_url, opens: kitchen.opens_at, closes: kitchen.closes_at,
         items: menu.map((m) => ({ id: m.id, section: m.section, name: m.name, description: m.description, priceCents: m.price_cents })),
       } : null}
       promos={(promos ?? []).map((p) => ({
