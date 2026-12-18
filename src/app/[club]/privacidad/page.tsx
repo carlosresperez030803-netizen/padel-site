@@ -78,8 +78,11 @@ async function Privacy({ params }: { params: PageProps<"/[club]/privacidad">["pa
       <h2>Cuánto tiempo los guardamos</h2>
       <p>Mientras sean necesarios para las finalidades de este aviso y para las obligaciones legales del club. Después se eliminan.</p>
 
+      <h2>Si no estás de acuerdo con nuestra respuesta</h2>
+      <p>Puedes acudir a la Secretaría Anticorrupción y Buen Gobierno, autoridad encargada de la protección de datos personales en posesión de particulares.</p>
       <h2>Cambios a este aviso</h2>
-      <p>Si cambiamos este aviso, lo publicaremos en esta misma página.</p>
+      <p>Si cambiamos este aviso, lo publicaremos en esta misma página con su nueva fecha.</p>
+      <p className="legal-date">Última actualización: 18 de diciembre de 2026.</p>
     </main>
   );
 }
