@@ -870,3 +870,7 @@ html:has(.plan.pa), html:has(.plan.pa) body { background: #0b0f12; }
 .plan .pl-k-sec li em { font-style: normal; font-weight: 700; color: var(--kitchen); white-space: nowrap; }
 .plan .pl-k-note { margin-top: 18px; text-align: center; font-size: 13px; color: #a69d8f; }
 @media (min-width: 768px) { .plan .pl-kitchen { padding: 34px 36px 26px; } .plan .pl-k-head h2 { font-size: 52px; } }
+/* Con cinco pestañas: una sola línea y se desliza de lado si no caben. */
+.plan .pl-tabs { overflow-x: auto; scrollbar-width: none; } .plan .pl-tabs::-webkit-scrollbar { display: none; }
+.plan .pl-tabs button { white-space: nowrap; flex: none; }
+@media (max-width: 767px) { .plan .pl-kitchen { margin-inline: 16px; } }
