@@ -212,7 +212,7 @@ export function BookingFlow({ club, days }: { club: Club; days: Day[] }) {
                 <b className="capitalize">{selectedDay.month}</b>
                 <span>{cityShort ? `Hora de ${cityShort}` : "Hora del club"}</span>
               </div>
-              <div className="-mx-[18px] overflow-x-auto px-[18px] [scrollbar-width:none] md:mx-0 md:overflow-visible md:px-0">
+              <div className="d-strip -mx-[18px] overflow-x-auto px-[18px] [scrollbar-width:none] md:mx-0 md:overflow-visible md:px-0">
                 <div ref={daysRef} role="group" aria-label="Día" className="grid auto-cols-[calc((100%-24px)/5)] grid-flow-col gap-1.5 md:grid-flow-row md:grid-cols-7 md:gap-2">
                   {days.map((d, i) => (
                     <button key={d.date} type="button" aria-pressed={day === d.date} onClick={() => changeDay(d.date)}

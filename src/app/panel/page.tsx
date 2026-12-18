@@ -28,9 +28,22 @@ export const metadata: Metadata = { title: "Panel del club", robots: { index: fa
 export default function PanelPage({ searchParams }: PageProps<"/panel">) {
   return (
     <div className="panel">
-      <Suspense fallback={<p className="p-6 text-sm text-[#9aa6ab]">Cargando…</p>}>
+      <Suspense fallback={<PanelSkeleton />}>
         <Panel searchParams={searchParams} />
       </Suspense>
+    </div>
+  );
+}
+
+// Esqueleto con la forma del panel mientras llega la primera carga.
+function PanelSkeleton() {
+  return (
+    <div className="p-skel" aria-busy="true" aria-label="Cargando el panel">
+      <i className="p-skel-hdr" />
+      <i className="p-skel-tabs" />
+      <i className="p-skel-title" />
+      <div className="p-skel-row"><i /><i /><i /></div>
+      <i className="p-skel-grid" />
     </div>
   );
 }
@@ -111,12 +124,12 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
         <div className="p-logo"><Ball color="#d4f53c" line="#0d1114" /><b>Panel del club</b></div>
         <p className="p-muted mt-1 text-sm">{staff.club.name} · plan {plan === "directa" ? "Directa" : plan === "club" ? "Club" : "Arena"}</p>
         <nav className="mt-6 grid gap-1" role="tablist" aria-orientation="vertical">
-          <Link role="tab" aria-selected={tab === "agenda"} href={`/panel?d=${date}`} className="p-side-link"><Icon d="M4 5h16v15H4zM4 10h16M9 3v4M15 3v4" />Agenda<LinkPending /></Link>
-          <Link role="tab" aria-selected={tab === "caja"} href={`/panel?t=caja&d=${date}`} className="p-side-link"><Icon d="M3 7h18v12H3zM3 11h18M7 15h4" />Caja<LinkPending /></Link>
-          <Link role="tab" aria-selected={tab === "ocupacion"} href={`/panel?t=ocupacion&d=${date}`} className="p-side-link"><Icon d="M4 20V10M10 20V4M16 20v-7M22 20H2" />Ocupación<LinkPending /></Link>
-          <Link role="tab" aria-selected={tab === "fijos"} href="/panel?t=fijos" className="p-side-link"><Icon d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4" />Turnos fijos{fixedRequests > 0 && <span className="p-badge">{fixedRequests}</span>}<LinkPending /></Link>
-          {hasClasses && <Link role="tab" aria-selected={tab === "clases"} href="/panel?t=clases" className="p-side-link"><Icon d="M12 3l9 5-9 5-9-5 9-5zM7 10.5V16c3 2 7 2 10 0v-5.5" />Clases<LinkPending /></Link>}
-          {hasTournaments && <Link role="tab" aria-selected={tab === "torneo"} href="/panel?t=torneo" className="p-side-link"><Icon d="M8 4h8v4a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 12v5M8 20h8" />Torneo<LinkPending /></Link>}
+          <Link role="tab" aria-selected={tab === "agenda"} prefetch href={`/panel?d=${date}`} className="p-side-link"><Icon d="M4 5h16v15H4zM4 10h16M9 3v4M15 3v4" />Agenda<LinkPending /></Link>
+          <Link role="tab" aria-selected={tab === "caja"} prefetch href={`/panel?t=caja&d=${date}`} className="p-side-link"><Icon d="M3 7h18v12H3zM3 11h18M7 15h4" />Caja<LinkPending /></Link>
+          <Link role="tab" aria-selected={tab === "ocupacion"} prefetch href={`/panel?t=ocupacion&d=${date}`} className="p-side-link"><Icon d="M4 20V10M10 20V4M16 20v-7M22 20H2" />Ocupación<LinkPending /></Link>
+          <Link role="tab" aria-selected={tab === "fijos"} prefetch href="/panel?t=fijos" className="p-side-link"><Icon d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4" />Turnos fijos{fixedRequests > 0 && <span className="p-badge">{fixedRequests}</span>}<LinkPending /></Link>
+          {hasClasses && <Link role="tab" aria-selected={tab === "clases"} prefetch href="/panel?t=clases" className="p-side-link"><Icon d="M12 3l9 5-9 5-9-5 9-5zM7 10.5V16c3 2 7 2 10 0v-5.5" />Clases<LinkPending /></Link>}
+          {hasTournaments && <Link role="tab" aria-selected={tab === "torneo"} prefetch href="/panel?t=torneo" className="p-side-link"><Icon d="M8 4h8v4a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 12v5M8 20h8" />Torneo<LinkPending /></Link>}
           {hasPromos && <Link role="tab" aria-selected={tab === "promos"} href="/panel?t=promos" className="p-side-link"><Icon d="M20 12l-8 8-9-9V3h8zM7.5 7.5h.01" />Promociones<LinkPending /></Link>}
           {hasReports && <Link role="tab" aria-selected={tab === "reportes"} href="/panel?t=reportes" className="p-side-link"><Icon d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7M9 9h3" />Reportes<LinkPending /></Link>}
           <Link role="tab" aria-selected={tab === "config"} href="/panel?t=config" className="p-side-link"><Icon d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4" />Configuración<LinkPending /></Link>
@@ -135,12 +148,12 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/panel">["sear
         </div>
       </header>
       <nav className="p-tabs lg:hidden" role="tablist">
-        <Link role="tab" aria-selected={tab === "agenda"} href={`/panel?d=${date}`}>Agenda<LinkPending /></Link>
-        <Link role="tab" aria-selected={tab === "caja"} href={`/panel?t=caja&d=${date}`}>Caja<LinkPending /></Link>
-        <Link role="tab" aria-selected={tab === "ocupacion"} href={`/panel?t=ocupacion&d=${date}`}>Ocupación<LinkPending /></Link>
-        <Link role="tab" aria-selected={tab === "fijos"} href="/panel?t=fijos">Fijos{fixedRequests > 0 && <span className="p-badge">{fixedRequests}</span>}<LinkPending /></Link>
-        {hasClasses && <Link role="tab" aria-selected={tab === "clases"} href="/panel?t=clases">Clases<LinkPending /></Link>}
-        {hasTournaments && <Link role="tab" aria-selected={tab === "torneo"} href="/panel?t=torneo">Torneo<LinkPending /></Link>}
+        <Link role="tab" aria-selected={tab === "agenda"} prefetch href={`/panel?d=${date}`}>Agenda<LinkPending /></Link>
+        <Link role="tab" aria-selected={tab === "caja"} prefetch href={`/panel?t=caja&d=${date}`}>Caja<LinkPending /></Link>
+        <Link role="tab" aria-selected={tab === "ocupacion"} prefetch href={`/panel?t=ocupacion&d=${date}`}>Ocupación<LinkPending /></Link>
+        <Link role="tab" aria-selected={tab === "fijos"} prefetch href="/panel?t=fijos">Fijos{fixedRequests > 0 && <span className="p-badge">{fixedRequests}</span>}<LinkPending /></Link>
+        {hasClasses && <Link role="tab" aria-selected={tab === "clases"} prefetch href="/panel?t=clases">Clases<LinkPending /></Link>}
+        {hasTournaments && <Link role="tab" aria-selected={tab === "torneo"} prefetch href="/panel?t=torneo">Torneo<LinkPending /></Link>}
         {hasPromos && <Link role="tab" aria-selected={tab === "promos"} href="/panel?t=promos">Promos<LinkPending /></Link>}
         {hasReports && <Link role="tab" aria-selected={tab === "reportes"} href="/panel?t=reportes">Reportes<LinkPending /></Link>}
         <Link role="tab" aria-selected={tab === "config"} href="/panel?t=config">Ajustes<LinkPending /></Link>
