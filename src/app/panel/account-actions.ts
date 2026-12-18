@@ -60,10 +60,17 @@ export async function requestPasswordReset(_: AccountState, f: FormData): Promis
   if (!(await allow("reset"))) return bad(RATE_MESSAGE);
   const email = z.string().trim().email().max(200).safeParse(f.get("email"));
   if (!email.success) return bad("Escribe tu correo.");
-  const h = await headers();
-  const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
+  // El enlace del correo apunta al dominio de la app, nunca al que diga el encabezado de la petición.
+  const origin = await siteOrigin();
   await (await createClient()).auth.resetPasswordForEmail(email.data, { redirectTo: `${origin}/panel/acceso?next=/panel/nueva-contrasena` });
   return { ok: true, message: "Si ese correo tiene cuenta, te llegará un enlace en unos minutos. Revisa también spam." };
+}
+
+async function siteOrigin() {
+  if (process.env.SITE_URL) return process.env.SITE_URL.replace(/\/$/, "");
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
+  const h = await headers();
+  return `http://${h.get("host") ?? "localhost:3000"}`;
 }
 
 /** Desde el enlace del correo: la sesión ya está abierta y se elige la contraseña nueva. */

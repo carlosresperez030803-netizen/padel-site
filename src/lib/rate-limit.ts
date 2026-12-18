@@ -15,6 +15,8 @@ export const LIMITS = {
   promo: { max: 12, windowSeconds: 10 * 60 },
   move: { max: 6, windowSeconds: 60 * 60 },
   password: { max: 8, windowSeconds: 15 * 60 },
+  // Inicio de sesión del panel: Supabase ve la IP del servidor, así que el límite por persona va aquí.
+  login: { max: 10, windowSeconds: 15 * 60 },
 } as const;
 
 export const RATE_MESSAGE = "Hiciste muchos intentos seguidos. Espera unos minutos y vuelve a intentar.";
