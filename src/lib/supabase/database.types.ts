@@ -179,6 +179,18 @@ isOneToOne: false
       referencedColumns: ["club_id","id"]
     }
                   ]
+                },"club_kitchens": {
+                  Row: { "accent_color": string | null,"club_id": string,"hours": string | null,"is_active": boolean,"name": string,"note": string | null,"tagline": string | null,"updated_at": string }
+                  ComputedFields: never
+                  Insert: { "accent_color"?: string | null,"club_id": string,"hours"?: string | null,"is_active"?: boolean,"name": string,"note"?: string | null,"tagline"?: string | null,"updated_at"?: string }
+                  Update: { "accent_color"?: string | null,"club_id"?: string,"hours"?: string | null,"is_active"?: boolean,"name"?: string,"note"?: string | null,"tagline"?: string | null,"updated_at"?: string }
+                  Relationships: []
+                },"menu_items": {
+                  Row: { "club_id": string,"created_at": string,"description": string | null,"id": string,"is_active": boolean,"name": string,"price_cents": number | null,"section": string,"sort": number }
+                  ComputedFields: never
+                  Insert: { "club_id": string,"created_at"?: string,"description"?: string | null,"id"?: string,"is_active"?: boolean,"name": string,"price_cents"?: number | null,"section": string,"sort"?: number }
+                  Update: { "club_id"?: string,"created_at"?: string,"description"?: string | null,"id"?: string,"is_active"?: boolean,"name"?: string,"price_cents"?: number | null,"section"?: string,"sort"?: number }
+                  Relationships: []
                 },"classes": {
                   Row: {
                     "capacity": number,"club_id": string,"coach": string,"court_id": string | null,"created_at": string,"duration_minutes": number,"id": string,"is_active": boolean,"level": string | null,"price_cents": number,"starts_at": string,"title": string,"venue_id": string,"weekday": number

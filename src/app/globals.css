@@ -848,3 +848,25 @@ html:has(.plan.pa), html:has(.plan.pa) body { background: #0b0f12; }
 .site-foot { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 22px; padding: 22px 16px 30px; font-size: 13px; }
 .site-foot a { opacity: .65; text-decoration: underline; text-underline-offset: 3px; min-height: 32px; display: inline-flex; align-items: center; }
 @media (hover: hover) { .site-foot a:hover { opacity: 1; } }
+
+/* ─── Cocina del club (menú para consultar) ─────────────────────────────── */
+/* Lleva el color de la marca de la cocina (--kitchen), distinto al del club. */
+.plan .pl-kitchen { --kitchen: var(--accent); margin: 18px 0 8px; padding: 26px 20px 20px; border-radius: 20px; background: #0c0b09;
+  color: #efe9df; border: 1px solid color-mix(in srgb, var(--kitchen) 45%, transparent);
+  background-image: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--kitchen) 16%, transparent), transparent 70%); }
+.plan .pl-k-head { text-align: center; padding-bottom: 18px; border-bottom: 1px solid color-mix(in srgb, var(--kitchen) 35%, transparent); }
+.plan .pl-k-kicker { font-size: 12px; letter-spacing: .08em; color: color-mix(in srgb, var(--kitchen) 80%, white); }
+.plan .pl-k-head h2 { font: 500 40px/1.05 Georgia, "Times New Roman", serif; color: var(--kitchen); margin: 6px 0 4px; letter-spacing: -.01em; }
+.plan .pl-k-tag { font-size: 15px; color: #cfc6b8; }
+.plan .pl-k-hours { display: inline-block; margin-top: 10px; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 600;
+  color: #0c0b09; background: var(--kitchen); }
+.plan .pl-k-sec { margin-top: 20px; }
+.plan .pl-k-sec h3 { font: 600 13px var(--font-barlow); letter-spacing: .1em; text-transform: uppercase; color: var(--kitchen); margin-bottom: 4px; }
+.plan .pl-k-sec ul { list-style: none; margin: 0; padding: 0; }
+.plan .pl-k-sec li { display: flex; justify-content: space-between; gap: 14px; padding: 12px 0; border-bottom: 1px dashed rgba(239,233,223,.14); }
+.plan .pl-k-sec li:last-child { border-bottom: 0; }
+.plan .pl-k-sec li b { display: block; font-size: 16px; font-weight: 700; }
+.plan .pl-k-sec li span { display: block; font-size: 14px; color: #b9b0a2; margin-top: 2px; }
+.plan .pl-k-sec li em { font-style: normal; font-weight: 700; color: var(--kitchen); white-space: nowrap; }
+.plan .pl-k-note { margin-top: 18px; text-align: center; font-size: 13px; color: #a69d8f; }
+@media (min-width: 768px) { .plan .pl-kitchen { padding: 34px 36px 26px; } .plan .pl-k-head h2 { font-size: 52px; } }

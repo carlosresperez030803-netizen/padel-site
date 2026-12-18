@@ -49,6 +49,10 @@ export type PlanTournament = {
 export type PlanBracket = { key: string; tournament: string; category: string; updatedAt: string; matches: BracketMatch[] };
 export type PlanPromo = { name: string; percentOff: number | null; amountOffCents: number | null; weekdays: number[]; starts: string; ends: string; validUntil: string | null };
 export type PlanHours = { weekday: number; opens: string; closes: string };
+export type PlanKitchen = {
+  name: string; tagline: string | null; hours: string | null; note: string | null; accent: string | null;
+  items: { id: string; section: string; name: string; description: string | null; priceCents: number | null }[];
+};
 type Day = { date: string; weekday: string; day: number; month: string; long: string };
 
 function depositFor(d: PlanClub["deposit"], price: number) {
@@ -71,12 +75,14 @@ export function PlanFlow(props: {
   hours: PlanHours[];
   promos: PlanPromo[];
   brackets: PlanBracket[];
+  kitchen?: PlanKitchen | null;
 }) {
   const { variant, club, courts } = props;
   const arena = variant === "arena";
   const tabs: [string, string][] = [["canchas", "Canchas"], ["clases", "Clases"]];
   if (arena && (props.tournaments.length || props.brackets.length)) tabs.push(["torneo", "Torneo"]);
   tabs.push(["fijo", "Turno fijo"]);
+  if (props.kitchen) tabs.push(["cocina", "Cocina"]);
   const [tab, setTab] = useState("canchas");
   const tabsRef = useRoving<HTMLDivElement>({ activate: true });
 
@@ -112,6 +118,7 @@ export function PlanFlow(props: {
         {tab === "clases" && <Classes club={club} classes={props.classes} sessions={props.sessions} />}
         {tab === "torneo" && <Tournaments tournaments={props.tournaments} brackets={props.brackets} tz={club.timeZone} />}
         {tab === "fijo" && <FixedRequest club={club} hours={props.hours} />}
+        {tab === "cocina" && props.kitchen && <KitchenMenu kitchen={props.kitchen} />}
         </div>
         <footer className="site-foot">
           <Link href={`/${club.slug}/privacidad`} prefetch={false}>Aviso de privacidad</Link>
@@ -751,5 +758,38 @@ function PromoBanner({ promos }: { promos: PlanPromo[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+// Menú de la cocina del club: solo para consultar (no se ordena ni se reserva mesa desde aquí).
+function KitchenMenu({ kitchen }: { kitchen: PlanKitchen }) {
+  const sections: [string, PlanKitchen["items"]][] = [];
+  for (const it of kitchen.items) {
+    const last = sections.at(-1);
+    if (last && last[0] === it.section) last[1].push(it); else sections.push([it.section, [it]]);
+  }
+  return (
+    <section className="pl-kitchen" style={kitchen.accent ? ({ "--kitchen": kitchen.accent } as React.CSSProperties) : undefined}>
+      <header className="pl-k-head">
+        <p className="pl-k-kicker">Dentro del club</p>
+        <h2>{kitchen.name}</h2>
+        {kitchen.tagline && <p className="pl-k-tag">{kitchen.tagline}</p>}
+        {kitchen.hours && <p className="pl-k-hours">{kitchen.hours}</p>}
+      </header>
+      {sections.map(([name, items]) => (
+        <div key={name} className="pl-k-sec">
+          <h3>{name}</h3>
+          <ul>
+            {items.map((it) => (
+              <li key={it.id}>
+                <div><b>{it.name}</b>{it.description && <span>{it.description}</span>}</div>
+                {it.priceCents != null && <em>{money(it.priceCents)}</em>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      <p className="pl-k-note">{kitchen.note ?? "Pide en la barra del club."}</p>
+    </section>
   );
 }

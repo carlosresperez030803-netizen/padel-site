@@ -48,7 +48,7 @@ async function ClubBooking({ params }: { params: PageProps<"/[club]">["params"] 
     );
   }
 
-  const [{ data: courts }, { data: classes }, { data: sessions }, tournamentsRes, boardRes, { data: hours }, { data: promos }, { data: hasCodes }, bracketsRes] = await Promise.all([
+  const [{ data: courts }, { data: classes }, { data: sessions }, tournamentsRes, boardRes, { data: hours }, { data: promos }, { data: hasCodes }, bracketsRes, { data: kitchen }, { data: menu }] = await Promise.all([
     supabase.from("courts").select("id, label, is_covered, description, assign_order").eq("venue_id", club.venue_id).eq("is_active", true).order("assign_order").order("label"),
     supabase.from("classes").select("id, title, coach, level, duration_minutes, price_cents, court_id, weekday, starts_at").eq("club_id", club.club_id).eq("is_active", true).order("weekday").order("starts_at"),
     supabase.rpc("class_sessions", { p_club_id: club.club_id, p_days: 14 }),
@@ -60,6 +60,8 @@ async function ClubBooking({ params }: { params: PageProps<"/[club]">["params"] 
     supabase.rpc("public_promotions", { p_club_id: club.club_id }),
     supabase.rpc("club_has_promo_codes", { p_club_id: club.club_id }),
     club.plan === "arena" ? supabase.rpc("club_brackets", { p_club_id: club.club_id }) : Promise.resolve({ data: [] }),
+    supabase.from("club_kitchens").select("name, tagline, hours, note, accent_color").eq("club_id", club.club_id).eq("is_active", true).maybeSingle(),
+    supabase.from("menu_items").select("id, section, name, description, price_cents").eq("club_id", club.club_id).eq("is_active", true).order("sort").order("name"),
   ]);
   const courtLabel = new Map((courts ?? []).map((c) => [c.id, c.label]));
   const board = boardRes.data ?? [];
@@ -91,6 +93,10 @@ async function ClubBooking({ params }: { params: PageProps<"/[club]">["params"] 
       }}
       days={days}
       brackets={[...brackets.values()]}
+      kitchen={kitchen && menu?.length ? {
+        name: kitchen.name, tagline: kitchen.tagline, hours: kitchen.hours, note: kitchen.note, accent: kitchen.accent_color,
+        items: menu.map((m) => ({ id: m.id, section: m.section, name: m.name, description: m.description, priceCents: m.price_cents })),
+      } : null}
       promos={(promos ?? []).map((p) => ({
         name: p.name, percentOff: p.percent_off, amountOffCents: p.amount_off_cents, weekdays: p.weekdays,
         starts: p.starts_time.slice(0, 5), ends: p.ends_time.slice(0, 5), validUntil: p.valid_until,

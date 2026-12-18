@@ -52,6 +52,12 @@ const Config = z.object({
     entryPesos: pesos, categories: z.array(z.object({ name: z.string().min(1).max(40), capacity: z.number().int().min(2).max(64) })).min(1),
   })).default([]),
   staff: z.array(z.object({ email: z.string().email(), role: z.enum(["owner", "reception"]) })).default([]),
+  // Cocina del club (opcional): menú solo para consultar en la página de Club y Arena.
+  kitchen: z.object({
+    name: z.string().min(2).max(60), tagline: z.string().max(120).optional(), hours: z.string().max(120).optional(),
+    note: z.string().max(300).optional(), accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+    items: z.array(z.object({ section: z.string().min(2).max(40), name: z.string().min(2).max(80), description: z.string().max(200).optional(), pesos: pesos.optional() })).min(1),
+  }).optional(),
 });
 
 const args = process.argv.slice(2);
@@ -96,6 +102,11 @@ for (const h of c.hours) for (const d of h.days) out.push(`insert into public.op
 for (const r of c.rates) out.push(`insert into public.rates (club_id, venue_id, name, weekdays, starts_at, ends_at, duration_minutes, price_cents) values (${q(clubId)}, ${q(venueId)}, ${q(r.name)}, '{${r.days.join(",")}}', ${q(r.from)}, ${q(r.to)}, ${r.minutes}, ${cents(r.pesos)});`);
 for (const e of c.equipment) out.push(`insert into public.equipment_items (club_id, name, price_cents, stock) values (${q(clubId)}, ${q(e.name)}, ${cents(e.pesos)}, ${e.stock});`);
 for (const k of c.classes) out.push(`insert into public.classes (club_id, venue_id, court_id, title, coach, level, weekday, starts_at, duration_minutes, capacity, price_cents) values (${q(clubId)}, ${q(venueId)}, ${k.court ? q(courtIds[k.court]) : "null"}, ${q(k.title)}, ${q(k.coach)}, ${q(k.level)}, ${k.weekday}, ${q(k.at)}, ${k.minutes}, ${k.capacity}, ${cents(k.pesos)});`);
+if (c.kitchen) {
+  const k = c.kitchen;
+  out.push(`insert into public.club_kitchens (club_id, name, tagline, hours, note, accent_color) values (${[clubId, k.name, k.tagline, k.hours, k.note, k.accentColor].map(q).join(", ")});`);
+  k.items.forEach((it, i) => out.push(`insert into public.menu_items (club_id, section, name, description, price_cents, sort) values (${[clubId, it.section, it.name, it.description].map(q).join(", ")}, ${it.pesos == null ? "null" : cents(it.pesos)}, ${i});`));
+}
 for (const t of c.tournaments) {
   const tid = randomUUID();
   out.push(`insert into public.tournaments (id, club_id, name, starts_on, description, entry_cents) values (${[tid, clubId, t.name, t.startsOn, t.description].map(q).join(", ")}, ${cents(t.entryPesos)});`);
