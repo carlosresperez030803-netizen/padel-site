@@ -310,7 +310,10 @@ export function BookingFlow({ club, days }: { club: Club; days: Day[] }) {
             </div>
           </aside>
         </main>
-        <a href={`/${club.slug}/privacidad`} className="d-legal mb-24 md:mb-0">Aviso de privacidad</a>
+        <footer className="site-foot mb-24 md:mb-0">
+          <a href={`/${club.slug}/privacidad`}>Aviso de privacidad</a>
+          <a href={`/panel?club=${club.slug}`}>Acceso organizador</a>
+        </footer>
 
         <footer className="d-bar fixed inset-x-0 bottom-0 md:hidden">
           <div className="mx-auto flex max-w-[460px] items-center justify-between gap-3 px-[18px] pt-3.5 pb-[18px]">{action}</div>

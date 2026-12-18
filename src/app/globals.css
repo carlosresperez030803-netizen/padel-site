@@ -843,3 +843,8 @@ html:has(.plan.pa), html:has(.plan.pa) body { background: #0b0f12; }
 .panel .p-skel-grid { height: 55vh; }
 @keyframes p-shim { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .panel .p-skel i { animation: none; } }
+
+/* Pie de las páginas de reserva: aviso de privacidad y, discreto, el acceso del organizador. */
+.site-foot { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 22px; padding: 22px 16px 30px; font-size: 13px; }
+.site-foot a { opacity: .65; text-decoration: underline; text-underline-offset: 3px; min-height: 32px; display: inline-flex; align-items: center; }
+@media (hover: hover) { .site-foot a:hover { opacity: 1; } }

@@ -113,7 +113,10 @@ export function PlanFlow(props: {
         {tab === "torneo" && <Tournaments tournaments={props.tournaments} brackets={props.brackets} tz={club.timeZone} />}
         {tab === "fijo" && <FixedRequest club={club} hours={props.hours} />}
         </div>
-        <Link href={`/${club.slug}/privacidad`} className="pl-legal" prefetch={false}>Aviso de privacidad</Link>
+        <footer className="site-foot">
+          <Link href={`/${club.slug}/privacidad`} prefetch={false}>Aviso de privacidad</Link>
+          <Link href={`/panel?club=${club.slug}`} prefetch={false}>Acceso organizador</Link>
+        </footer>
       </div>
     </div>
   );
