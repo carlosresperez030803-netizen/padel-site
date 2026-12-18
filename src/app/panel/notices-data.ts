@@ -20,7 +20,8 @@ export async function loadNotices(supabase: Supabase, club: { id: string; name: 
   const inOneHour = new Date(now.getTime() + 60 * 60_000).toISOString();
   const today = zonedDayRange(todayIn(tz, now), tz);
 
-  const twoDaysAgo = new Date(now.getTime() - 48 * 60 * 60_000).toISOString();
+  // Las cancelaciones se ven una semana; luego salen solas para no llenar de ruido.
+  const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60_000).toISOString();
   const [{ data: soon }, { data: expiredEvents }, { data: displaced }, { data: cancelEvents }] = await Promise.all([
     supabase.from("bookings").select(ROW).eq("club_id", club.id).eq("status", "reserved")
       .gt("deposit_due_at", now.toISOString()).lte("deposit_due_at", inOneHour).order("deposit_due_at"),
@@ -29,11 +30,11 @@ export async function loadNotices(supabase: Supabase, club: { id: string; name: 
     supabase.from("bookings").select(ROW).eq("club_id", club.id).eq("status", "displaced").order("starts_at"),
     // Canceladas por el club (no las que soltó el propio jugador): hay que avisarle.
     supabase.from("booking_events").select(`created_at, bookings(${ROW})`).eq("club_id", club.id).eq("kind", "cancelled")
-      .not("created_by", "is", null).gte("created_at", twoDaysAgo).order("created_at", { ascending: false }),
+      .not("created_by", "is", null).gte("created_at", weekAgo).order("created_at", { ascending: false }),
   ]);
   const cancelled = (cancelEvents ?? []).map((e) => e.bookings as unknown as Row)
     // Pausar un turno fijo cancela varias fechas del mismo jugador: no se lista fecha por fecha.
-    .filter((b) => b && b.status === "cancelled" && !b.fixed_slot_id && b.starts_at > twoDaysAgo);
+    .filter((b) => b && b.status === "cancelled" && !b.fixed_slot_id && b.starts_at > weekAgo);
   const paidBy = new Map<string, number>();
   if (cancelled.length) {
     const { data: pays } = await supabase.from("payments").select("booking_id, amount_cents").in("booking_id", cancelled.map((b) => b.id));

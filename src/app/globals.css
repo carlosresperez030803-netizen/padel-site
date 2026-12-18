@@ -911,3 +911,12 @@ html:has(.plan.pa), html:has(.plan.pa) body { background: #0b0f12; }
 .panel .p-newclass-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
 .panel .p-newclass-grid label { display: grid; gap: 4px; font-size: 13px; color: #9aa7ad; }
 .panel details.p-sess-more > summary { cursor: pointer; font-size: 13px; color: #d4f53c; list-style: none; min-height: 36px; display: flex; align-items: center; }
+
+/* ─── Listas plegables: anteriores y avisos ─── */
+.pl-my-fold > summary { cursor: pointer; list-style: none; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; min-height: 44px; }
+.pl-my-fold > summary::-webkit-details-marker, .panel .p-fold > summary::-webkit-details-marker { display: none; }
+.pl-my-fold > summary::before, .panel .p-fold > summary::before { content: "›"; display: inline-block; transition: transform .15s; font-weight: 800; }
+.pl-my-fold[open] > summary::before, .panel .p-fold[open] > summary::before { transform: rotate(90deg); }
+.pl-my-fold > summary small { font-weight: 400; font-size: 12px; opacity: .7; }
+.panel .p-fold > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-height: 36px; }
+@media (prefers-reduced-motion: reduce) { .pl-my-fold > summary::before, .panel .p-fold > summary::before { transition: none; } }

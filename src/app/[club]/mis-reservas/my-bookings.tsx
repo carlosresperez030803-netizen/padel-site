@@ -43,14 +43,14 @@ export function MyBookingsList({ slug, venueId, timeZone, bookings, days, phone 
       <h2 className="pl-my-h">Próximas</h2>
       {next.length === 0 && <p className="pl-muted">No tienes reservas próximas.</p>}
       {next.map((b) => <BookingCard key={b.id} b={b} slug={slug} venueId={venueId} timeZone={timeZone} days={days} dayFmt={dayFmt} />)}
-      {past.length > 0 && <>
-        <h2 className="pl-my-h">Anteriores</h2>
+      {past.length > 0 && <details className="pl-my-fold">
+        <summary className="pl-my-h">Anteriores ({past.length})<small>Se quitan de aquí una semana después</small></summary>
         <ul className="pl-my-past">
           {past.map((b) => (
             <li key={b.id}><span>{dayFmt.format(new Date(b.startsAt))} · {timeIn(b.startsAt, timeZone)} · cancha {b.court}</span><small>{STATUS[b.status] ?? b.status}</small></li>
           ))}
         </ul>
-      </>}
+      </details>}
     </div>
   );
 }
