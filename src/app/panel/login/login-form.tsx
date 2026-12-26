@@ -15,12 +15,12 @@ export function LoginForm() {
     <form action={action} className="grid gap-3">
       <label className="grid gap-1 text-sm font-bold">
         Correo
-        <input name="email" type="email" required autoComplete="username"
+        <input name="email" type="email" required autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false}
           className="p-in font-normal" />
       </label>
       <label className="grid gap-1 text-sm font-bold">
         Contraseña
-        <input name="password" type="password" required minLength={8} autoComplete="current-password"
+        <input name="password" type="password" required minLength={8} autoComplete="current-password" autoCapitalize="none" autoCorrect="off"
           className="p-in font-normal" />
       </label>
       {state?.error && <p role="alert" className="rounded-lg bg-[#4a2b1d] p-3 text-sm text-[#ffc6a8]">{state.error}</p>}

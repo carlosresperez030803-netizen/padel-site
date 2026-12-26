@@ -7,7 +7,8 @@ import { allow, RATE_MESSAGE } from "@/lib/rate-limit";
 
 export async function signIn(_prev: { error?: string; ok?: boolean } | null, formData: FormData): Promise<{ error?: string; ok?: boolean }> {
   const p = z
-    .object({ email: z.string().email().max(200), password: z.string().min(8).max(200) })
+    // En celular el teclado agrega mayúscula inicial o un espacio al pegar: no debe impedir la entrada.
+    .object({ email: z.string().trim().toLowerCase().email().max(200), password: z.string().trim().min(8).max(200) })
     .safeParse({ email: formData.get("email"), password: formData.get("password") });
   if (!p.success) return { error: "Revisa tu correo y contraseña." };
   if (!(await allow("login"))) return { error: RATE_MESSAGE };
