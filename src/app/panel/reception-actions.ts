@@ -52,12 +52,16 @@ export async function receptionRetry(input: { holdId: string; holdToken: string 
   return { ok: true, data: { secondsLeft: secondsUntil(data) } };
 }
 
-export async function receptionRelease(input: { holdId: string }): Promise<void> {
+/** Suelta una retención del club: la de esta ficha o una que quedó huérfana (web o mostrador). */
+export async function receptionRelease(input: { holdId: string }): Promise<{ ok: true } | { ok: false; error: string }> {
   const p = z.object({ holdId: uuid }).safeParse(input);
-  if (!p.success) return;
+  if (!p.success) return fail();
   const supabase = await createClient();
-  await supabase.rpc("release_hold", { p_hold_id: p.data.holdId });
+  const { error } = await supabase.rpc("release_hold", { p_hold_id: p.data.holdId });
   revalidatePath("/panel");
+  // Si ya se había liberado o terminado, el resultado para recepción es el mismo: la cancha ya no está retenida.
+  if (error && error.message !== "hold_not_available") return fail(error.message);
+  return { ok: true };
 }
 
 export async function receptionSubmit(input: { holdId: string; holdToken: string; name: string; phone: string }): Promise<Result<{ folio: string; publicToken: string; phone: string }>> {

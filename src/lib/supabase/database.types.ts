@@ -685,6 +685,11 @@ isOneToOne: false
               "amount_off_cents": number,"ends_time": string,"name": string,"percent_off": number,"starts_time": string,"valid_until": string,"weekdays": (number)[]
             }[]
                            },
+"staff_move_booking":
+{ Args: { "p_booking_id": string,"p_court_id": string,"p_new_start": string }; Returns: {
+              "court_label": string,"price_cents": number,"starts_at": string
+            }[]
+                           },
 "record_match_result":
 { Args: { "p_match_id": string,"p_score": string,"p_winner_id": string }; Returns: undefined
                            },

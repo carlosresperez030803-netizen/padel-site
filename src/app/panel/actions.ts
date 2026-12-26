@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { money, timeIn } from "@/lib/format";
+import { money, timeIn, utcOffsetOn } from "@/lib/format";
 import { fillTemplate, paidNote, templateFor, waLink } from "@/lib/whatsapp";
 
 type Result = { ok: true; paymentId: string } | { ok: false; error: string };
@@ -29,6 +29,12 @@ const MESSAGES: Record<string, string> = {
   not_displaced: "Esa reserva ya no está desplazada.",
   court_still_blocked: "La cancha sigue cerrada: reábrela primero.",
   not_cancellable: "Esta reserva ya no se puede cancelar.",
+  not_changeable: "Esta reserva ya no se puede mover.",
+  no_court_available: "Esa cancha ya está ocupada a esa hora. Elige otra hora o cancha.",
+  start_in_past: "Esa hora ya pasó.",
+  same_time: "Es la misma hora y cancha que ya tiene.",
+  outside_opening_hours: "Esa hora está fuera del horario del club.",
+  no_rate: "Esa hora no tiene tarifa.",
 };
 const fail = (code?: string): Result => ({ ok: false, error: (code && MESSAGES[code]) || "Algo salió mal. Intenta de nuevo." });
 
@@ -182,4 +188,16 @@ export async function markContacted(input: { bookingId: string }): Promise<Simpl
   if (!p.success) return fail("booking_not_found") as Simple;
   const supabase = await createClient();
   return done(supabase.rpc("mark_contacted", { p_booking_id: p.data.bookingId }));
+}
+
+// El club mueve una reserva de hora o cancha (sin las ventanas del jugador). El precio sigue la tarifa del nuevo horario.
+export async function moveBooking(input: { bookingId: string; courtId: string; date: string; time: string; timeZone: string }): Promise<Simple> {
+  const p = z.object({
+    bookingId: uuid, courtId: uuid, date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), time: z.string().regex(/^\d{2}:\d{2}$/), timeZone: z.string().max(60),
+  }).safeParse(input);
+  if (!p.success) return fail() as Simple;
+  const startsAt = new Date(`${p.data.date}T${p.data.time}:00${utcOffsetOn(p.data.date, p.data.timeZone)}`);
+  if (Number.isNaN(startsAt.getTime())) return fail() as Simple;
+  const supabase = await createClient();
+  return done(supabase.rpc("staff_move_booking", { p_booking_id: p.data.bookingId, p_court_id: p.data.courtId, p_new_start: startsAt.toISOString() }));
 }

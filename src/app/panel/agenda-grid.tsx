@@ -5,6 +5,7 @@ import { timeIn } from "@/lib/format";
 import { useRoving } from "@/lib/use-roving";
 import { BookingSheet, type Payment } from "./booking-sheet";
 import { BlockSheet } from "./block-sheet";
+import { HoldSheet } from "./hold-sheet";
 import { NewBookingSheet, type Draft } from "./new-booking-sheet";
 
 export type AgendaBooking = {
@@ -180,7 +181,7 @@ export function AgendaGrid({ isToday, aside, reception, courts, bookings, timeZo
                       type="button"
                       tabIndex={-1}
                       data-k={b.id}
-                      onClick={() => { setReturnTo(b.id); setDraft(null); setSelected(b.status === "hold" ? null : b.id); }}
+                      onClick={() => { setReturnTo(b.id); setDraft(null); setSelected(b.id); }}
                       className={`blk ${kind} ${selected === b.id ? "sel" : ""}`}
                       style={{ top: (s - opens) * PX, height: Math.max(18, (e - s) * PX - 3) }}
                       aria-label={b.status === "blocked" ? `Cancha cerrada: ${b.status_reason}` : b.status === "hold" ? `En retención, ${timeIn(b.starts_at, timeZone)}` : `${b.player_name}, ${timeIn(b.starts_at, timeZone)}`}
@@ -222,7 +223,17 @@ export function AgendaGrid({ isToday, aside, reception, courts, bookings, timeZo
       {current && (
         <div className="p-sheet-wrap">
           <div className="mx-auto max-w-3xl">
-            {current.status === "blocked" ? (
+            {current.status === "hold" ? (
+              <HoldSheet key={current.id} hold={current} timeZone={timeZone}
+                courtLabel={courts.find((c) => c.id === current.court_id)?.label ?? ""}
+                secondsLeft={current.hold_expires_at && now > 0 ? Math.max(0, Math.floor((Date.parse(current.hold_expires_at) - now) / 1000)) : 0}
+                onClose={() => setSelected(null)}
+                onRetake={() => {
+                  const c = courts.find((x) => x.id === current.court_id);
+                  setSelected(null);
+                  if (c) setDraft({ courtId: c.id, courtLabel: c.label, startsAt: current.starts_at });
+                }} />
+            ) : current.status === "blocked" ? (
               <BlockSheet key={current.id} block={current} timeZone={timeZone} onClose={() => setSelected(null)} />
             ) : (
             <BookingSheet
@@ -232,6 +243,7 @@ export function AgendaGrid({ isToday, aside, reception, courts, bookings, timeZo
               now={now}
               currentUserId={currentUserId}
               undoSeconds={undoSeconds}
+              move={{ courts: courts.filter((c) => c.is_active), granularity: reception.granularity, opens, closes }}
               onClose={() => setSelected(null)}
             />
             )}

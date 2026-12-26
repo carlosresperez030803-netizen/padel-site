@@ -29,6 +29,13 @@ export function NewBookingSheet({ draft, venueId, durations, timeZone, clubName,
   const retried = useRef(false);
   const holdRef = useRef<ReceptionHold | null>(null);
   useEffect(() => { holdRef.current = hold; }, [hold]);
+  const doneRef = useRef(false);
+  useEffect(() => { doneRef.current = Boolean(done); }, [done]);
+  // Si la ficha se cierra de cualquier forma (otro clic en la agenda, cambio de día), la cancha no queda retenida.
+  useEffect(() => () => {
+    const h = holdRef.current;
+    if (h && !doneRef.current) void receptionRelease({ holdId: h.holdId });
+  }, []);
 
   const end = timeIn(new Date(Date.parse(draft.startsAt) + duration * 60_000).toISOString(), timeZone);
 
@@ -69,9 +76,7 @@ export function NewBookingSheet({ draft, venueId, durations, timeZone, clubName,
   }
 
   function close() {
-    const h = holdRef.current;
-    if (h && !done) void receptionRelease({ holdId: h.holdId });
-    onClose();
+    onClose(); // Al desmontarse, la ficha suelta su retención.
   }
 
   const when = `${timeIn(draft.startsAt, timeZone)} a ${end}`;

@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { money, timeIn } from "@/lib/format";
 import { METHOD_LABEL as METHOD } from "@/lib/labels";
+import { MoveBooking, type MoveOptions } from "./move-booking";
 import { cancelBooking, markContacted, markPayment, restoreBooking, reversePayment } from "./actions";
 
 const REASONS = ["Mantenimiento de la cancha", "Lluvia o clima", "Lo pidió el jugador", "Evento del club"];
@@ -20,6 +21,7 @@ export type Payment = {
 
 type Booking = {
   id: string;
+  court_id?: string;
   folio: string | null;
   status: string;
   starts_at: string;
@@ -46,8 +48,9 @@ const STATUS: Record<string, [string, string]> = {
   no_show: ["Inasistencia", ""],
 };
 
-export function BookingSheet({ booking: b, timeZone, now, currentUserId, undoSeconds, onClose }: {
+export function BookingSheet({ booking: b, timeZone, now, currentUserId, undoSeconds, onClose, move }: {
   booking: Booking;
+  move?: MoveOptions;
   timeZone: string;
   now: number;
   currentUserId: string;
@@ -210,6 +213,9 @@ export function BookingSheet({ booking: b, timeZone, now, currentUserId, undoSec
           )}
           <p className="p-muted mt-2 text-xs">Si lo dejas para después, queda en «Avisos» hasta que marques el contacto.</p>
         </div>
+      )}
+      {!after && move && b.court_id && ["reserved", "confirmed", "in_review", "displaced"].includes(b.status) && !asking && (
+        <MoveBooking key={b.starts_at + b.court_id} bookingId={b.id} courtId={b.court_id} startsAt={b.starts_at} timeZone={timeZone} options={move} onMoved={onClose} />
       )}
       {!after && ["reserved", "confirmed", "in_review", "displaced"].includes(b.status) && !asking && (
         <button type="button" disabled={pending} onClick={() => setAsking(true)} className="mt-3 text-sm text-[#ff8a7a] underline">Cancelar reserva</button>
