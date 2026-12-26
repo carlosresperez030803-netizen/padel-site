@@ -63,9 +63,11 @@ export function CapacityPicker({ id, capacity, taken }: { id: string; capacity: 
 export function ClassActions({ id, title, active, upcoming }: { id: string; title: string; active: boolean; upcoming: Contact[] }) {
   const [pending, start] = useTransition();
   const [asking, setAsking] = useState(false);
+  const [gone, setGone] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   return (
     <div className="grid gap-2">
+      {gone && <span data-gone hidden />}
       <div className="flex flex-wrap gap-2">
         <button type="button" className="mp" disabled={pending}
           onClick={() => start(async () => { const r = await updateClass({ id, active: !active }); if (!r.ok) setErr(r.message); })}>
@@ -84,7 +86,7 @@ export function ClassActions({ id, title, active, upcoming }: { id: string; titl
           ) : <p className="p-muted text-sm">No tiene inscritos próximos. Se borra junto con su historial de inscripciones.</p>}
           <div className="mt-2 flex gap-2">
             <button type="button" className="p-cta p-danger flex-1" disabled={pending}
-              onClick={() => start(async () => { const r = await deleteClass({ id }); if (!r.ok) setErr(r.message); })}>
+              onClick={() => { setGone(true); start(async () => { const r = await deleteClass({ id }); if (!r.ok) { setGone(false); setErr(r.message); } }); }}>
               {pending ? "Eliminando…" : "Eliminar clase"}
             </button>
             <button type="button" className="mp" onClick={() => setAsking(false)}>No eliminar</button>

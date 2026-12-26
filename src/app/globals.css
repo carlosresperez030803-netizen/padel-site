@@ -920,3 +920,6 @@ html:has(.plan.pa), html:has(.plan.pa) body { background: #0b0f12; }
 .pl-my-fold > summary small { font-weight: 400; font-size: 12px; opacity: .7; }
 .panel .p-fold > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-height: 36px; }
 @media (prefers-reduced-motion: reduce) { .pl-my-fold > summary::before, .panel .p-fold > summary::before { transition: none; } }
+
+/* La clase eliminada desaparece al instante; vuelve si el servidor la rechaza. */
+.panel .p-act:has([data-gone]) { display: none; }

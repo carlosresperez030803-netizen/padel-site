@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { requireStaff } from "@/lib/staff";
@@ -24,7 +24,7 @@ export async function generateBracket(input: { categoryId: string }): Promise<{ 
   if (!p.success) return { ok: false, message: "Categoría inválida." };
   const { error } = await (await createClient()).rpc("generate_bracket", { p_category_id: p.data.categoryId });
   if (error) return { ok: false, message: msg(error) };
-  refresh();
+  revalidatePath("/panel");
   return { ok: true, message: "Cuadro listo. Las inscripciones de este torneo se cerraron." };
 }
 
@@ -36,7 +36,7 @@ export async function recordResult(input: { matchId: string; winner: string | nu
     p_match_id: p.data.matchId, p_winner_id: p.data.winner as string, p_score: p.data.score,
   });
   if (error) return { ok: false, message: msg(error) };
-  refresh();
+  revalidatePath("/panel");
   return { ok: true, message: "" };
 }
 
@@ -60,7 +60,7 @@ export async function addPair(input: { categoryId: string; player1: string; play
     p_category_id: p.data.categoryId, p_player1: p.data.player1, p_player2: p.data.player2, p_contact_phone: phone,
   });
   if (error || !data) return { ok: false, message: (error?.message && PAIR_ERR[error.message]) || "No se pudo inscribir. Intenta de nuevo." };
-  refresh();
+  revalidatePath("/panel");
   return { ok: true, message: `Inscrita con el código ${data}.` };
 }
 
@@ -71,6 +71,6 @@ export async function removePair(input: { entryId: string }): Promise<{ ok: bool
   if (!p.success) return { ok: false, message: "Pareja inválida." };
   const { error } = await (await createClient()).rpc("staff_remove_pair", { p_entry_id: p.data.entryId });
   if (error) return { ok: false, message: PAIR_ERR[error.message] ?? "No se pudo dar de baja. Intenta de nuevo." };
-  refresh();
+  revalidatePath("/panel");
   return { ok: true, message: "Pareja dada de baja." };
 }

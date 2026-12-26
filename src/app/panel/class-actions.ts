@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -39,7 +39,7 @@ export async function createClass(input: {
     weekday: d.weekday, starts_at: d.at, duration_minutes: d.minutes, capacity: d.capacity, price_cents: d.price,
   });
   if (error) return { ok: false, message: "No se pudo crear la clase." };
-  refresh();
+  revalidatePath("/panel");
   return { ok: true, message: "Clase creada. Ya aparece en la página del club." };
 }
 
@@ -53,7 +53,7 @@ export async function updateClass(input: { id: string; capacity?: number; active
   if (p.data.active !== undefined) patch.is_active = p.data.active;
   const { error } = await ctx.supabase.from("classes").update(patch).eq("id", p.data.id).eq("club_id", ctx.staff.club.id);
   if (error) return { ok: false, message: "No se pudo guardar. Intenta de nuevo." };
-  refresh();
+  revalidatePath("/panel");
   return { ok: true, message: "Guardado." };
 }
 
@@ -64,7 +64,7 @@ export async function deleteClass(input: { id: string }): Promise<R> {
   if (!p.success) return { ok: false, message: "Clase inválida." };
   const { error } = await ctx.supabase.from("classes").delete().eq("id", p.data.id).eq("club_id", ctx.staff.club.id);
   if (error) return { ok: false, message: "No se pudo eliminar. Intenta de nuevo." };
-  refresh();
+  revalidatePath("/panel");
   return { ok: true, message: "Clase eliminada." };
 }
 
@@ -91,7 +91,7 @@ export async function addStudent(input: { classId: string; date: string; name: s
     p_class_id: p.data.classId, p_session_date: p.data.date, p_player_name: p.data.name, p_player_phone: phone,
   });
   if (error) return { ok: false, message: ENROLL_ERR[error.message] ?? "No se pudo inscribir. Intenta de nuevo." };
-  refresh();
+  revalidatePath("/panel");
   return { ok: true, message: `${p.data.name} quedó inscrito.` };
 }
 
@@ -102,6 +102,6 @@ export async function deleteTournament(input: { id: string }): Promise<R> {
   if (!p.success) return { ok: false, message: "Torneo inválido." };
   const { error } = await ctx.supabase.rpc("delete_tournament", { p_tournament_id: p.data.id });
   if (error) return { ok: false, message: "No se pudo eliminar. Intenta de nuevo." };
-  refresh();
+  revalidatePath("/panel");
   return { ok: true, message: "Torneo eliminado." };
 }

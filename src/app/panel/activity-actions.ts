@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { requireStaff } from "@/lib/staff";
@@ -12,7 +12,7 @@ export async function cancelEnrollment(input: { id: string }): Promise<{ ok: boo
   if (!p.success) return { ok: false };
   await requireStaff();
   const { error } = await (await createClient()).rpc("cancel_enrollment", { p_enrollment_id: p.data.id });
-  refresh();
+  revalidatePath("/panel");
   return { ok: !error };
 }
 
@@ -21,6 +21,6 @@ export async function setEntryPaid(input: { id: string; paid: boolean }): Promis
   if (!p.success) return { ok: false };
   await requireStaff();
   const { error } = await (await createClient()).rpc("set_entry_paid", { p_entry_id: p.data.id, p_paid: p.data.paid });
-  refresh();
+  revalidatePath("/panel");
   return { ok: !error };
 }

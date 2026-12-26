@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { requireStaff } from "@/lib/staff";
@@ -38,7 +38,7 @@ export async function saveClub(_: SaveState, f: FormData): Promise<SaveState> {
     .update({ name: p.data.name, city: p.data.city || null, primary_color: p.data.color, accent_color: p.data.accent, tagline: p.data.tagline || null, whatsapp_phone: p.data.whatsapp ? `+52${p.data.whatsapp}` : null, legal_name: p.data.legalName.length >= 2 ? p.data.legalName : null, privacy_email: p.data.privacyEmail || null })
     .eq("id", ctx.staff.club.id);
   if (error) return bad("No se pudo guardar. Intenta de nuevo.");
-  refresh();
+  revalidatePath("/panel");
   return OK;
 }
 
@@ -82,7 +82,7 @@ export async function saveRules(_: SaveState, f: FormData): Promise<SaveState> {
     updated_at: new Date().toISOString(),
   }).eq("club_id", ctx.staff.club.id);
   if (error) return bad("No se pudo guardar. Intenta de nuevo.");
-  refresh();
+  revalidatePath("/panel");
   return OK;
 }
 
@@ -105,7 +105,7 @@ export async function saveHours(_: SaveState, f: FormData): Promise<SaveState> {
     const ins = await ctx.supabase.from("opening_hours").insert(rows);
     if (ins.error) return bad("No se pudo guardar. Intenta de nuevo.");
   }
-  refresh();
+  revalidatePath("/panel");
   return OK;
 }
 
@@ -119,7 +119,7 @@ export async function saveRates(_: SaveState, f: FormData): Promise<SaveState> {
     const { error } = await ctx.supabase.from("rates").update({ price_cents: price }).eq("id", id).eq("club_id", ctx.staff.club.id);
     if (error) return bad("No se pudo guardar. Intenta de nuevo.");
   }
-  refresh();
+  revalidatePath("/panel");
   return OK;
 }
 
@@ -135,7 +135,7 @@ export async function saveCourts(_: SaveState, f: FormData): Promise<SaveState> 
       .eq("id", id).eq("club_id", ctx.staff.club.id);
     if (error) return bad(error.code === "23505" ? "Dos canchas no pueden llamarse igual." : "No se pudo guardar. Intenta de nuevo.");
   }
-  refresh();
+  revalidatePath("/panel");
   return OK;
 }
 
@@ -150,7 +150,7 @@ export async function saveTemplates(_: SaveState, f: FormData): Promise<SaveStat
   }
   const { error } = await ctx.supabase.from("club_settings").update({ whatsapp_templates: out, updated_at: new Date().toISOString() }).eq("club_id", ctx.staff.club.id);
   if (error) return bad("No se pudo guardar. Intenta de nuevo.");
-  refresh();
+  revalidatePath("/panel");
   return OK;
 }
 
@@ -178,7 +178,7 @@ export async function saveEquipment(_: SaveState, f: FormData): Promise<SaveStat
     const { error } = await ctx.supabase.from("equipment_items").insert({ club_id: club, name: p.data.name, price_cents: p.data.price, stock: p.data.stock });
     if (error) return bad("No se pudo agregar el artículo.");
   }
-  refresh();
+  revalidatePath("/panel");
   return OK;
 }
 
@@ -214,7 +214,7 @@ export async function saveClasses(_: SaveState, f: FormData): Promise<SaveState>
     });
     if (error) return bad("No se pudo agregar la clase.");
   }
-  refresh();
+  revalidatePath("/panel");
   return OK;
 }
 
@@ -245,6 +245,6 @@ export async function saveTournaments(_: SaveState, f: FormData): Promise<SaveSt
     const ins = await ctx.supabase.from("tournament_categories").insert(d.cats.map((c) => ({ club_id: club, tournament_id: t.id, name: c.name, capacity: c.capacity })));
     if (ins.error) return bad(ins.error.code === "23505" ? "Dos categorías no pueden llamarse igual." : "No se pudieron crear las categorías.");
   }
-  refresh();
+  revalidatePath("/panel");
   return OK;
 }

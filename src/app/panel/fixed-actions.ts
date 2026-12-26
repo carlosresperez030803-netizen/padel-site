@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { requireStaff } from "@/lib/staff";
@@ -35,7 +35,7 @@ export async function createFixedSlot(_: FixedResult | null, f: FormData): Promi
     p_player_name: p.data.name, p_player_phone: phone, p_note: p.data.note || undefined, p_starts_on: p.data.from || undefined,
   });
   if (error || !data?.[0]) return { ok: false, message: msg(error) };
-  refresh();
+  revalidatePath("/panel");
   const conflicts = data[0].conflicts ?? [];
   return { ok: true, message: conflicts.length ? `Turno guardado. ${conflicts.length} fecha(s) chocan con otra reserva y quedaron fuera.` : "Turno guardado para las próximas 8 semanas.", conflicts };
 }
@@ -58,6 +58,6 @@ export async function setFixedSlotStatus(input: { id: string; status: "active" |
   if (!p.success) return { ok: false, message: "Datos inválidos." };
   await requireStaff();
   const { error } = await (await createClient()).rpc("set_fixed_slot_status", { p_id: p.data.id, p_status: p.data.status });
-  refresh();
+  revalidatePath("/panel");
   return { ok: !error, message: error ? msg(error) : "Listo." };
 }

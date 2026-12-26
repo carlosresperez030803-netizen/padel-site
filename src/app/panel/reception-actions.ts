@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { normalizeMxPhone } from "@/lib/format";
@@ -39,7 +39,7 @@ export async function receptionHold(input: { venueId: string; courtId: string; s
   });
   if (error || !data?.[0]) return fail(error?.message);
   const h = data[0];
-  refresh();
+  revalidatePath("/panel");
   return { ok: true, data: { holdId: h.hold_id, holdToken: h.hold_token, courtLabel: h.court_label, priceCents: h.price_cents, secondsLeft: secondsUntil(h.expires_at) } };
 }
 
@@ -57,7 +57,7 @@ export async function receptionRelease(input: { holdId: string }): Promise<void>
   if (!p.success) return;
   const supabase = await createClient();
   await supabase.rpc("release_hold", { p_hold_id: p.data.holdId });
-  refresh();
+  revalidatePath("/panel");
 }
 
 export async function receptionSubmit(input: { holdId: string; holdToken: string; name: string; phone: string }): Promise<Result<{ folio: string; publicToken: string; phone: string }>> {
@@ -73,6 +73,6 @@ export async function receptionSubmit(input: { holdId: string; holdToken: string
     p_player_phone: phone,
   });
   if (error || !data?.[0]) return fail(error?.message);
-  refresh();
+  revalidatePath("/panel");
   return { ok: true, data: { folio: data[0].folio, publicToken: data[0].public_token, phone } };
 }

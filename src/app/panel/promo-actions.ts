@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { requireStaff } from "@/lib/staff";
@@ -55,7 +55,7 @@ export async function savePromotion(_: PromoResult | null, f: FormData): Promise
   };
   const { error } = await (await createClient()).rpc("save_promotion", args as unknown as Database["public"]["Functions"]["save_promotion"]["Args"]);
   if (error) { return { ok: false, message: ERR[error.message] ?? "No se pudo guardar. Revisa los datos." }; }
-  refresh();
+  revalidatePath("/panel");
   return { ok: true, message: d.kind === "code" ? `Código ${d.code!.toUpperCase()} listo.` : "Promoción activa. El precio ya sale rebajado en la página." };
 }
 
@@ -66,6 +66,6 @@ export async function setPromotionActive(input: { id: string; active: boolean })
   if (!p.success) return { ok: false, message: "Promoción inválida." };
   const { error } = await (await createClient()).rpc("set_promotion_active", { p_id: p.data.id, p_active: p.data.active });
   if (error) return { ok: false, message: ERR[error.message] ?? "No se pudo cambiar." };
-  refresh();
+  revalidatePath("/panel");
   return { ok: true, message: "" };
 }

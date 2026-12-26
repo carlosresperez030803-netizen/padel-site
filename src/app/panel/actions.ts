@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { money, timeIn } from "@/lib/format";
@@ -52,7 +52,7 @@ export async function markPayment(input: { bookingId: string; amountCents: numbe
     p_idempotency_key: p.data.key,
   });
   if (error || !data) return fail(error?.message);
-  refresh();
+  revalidatePath("/panel");
   return { ok: true, paymentId: data };
 }
 
@@ -69,7 +69,7 @@ export async function reversePayment(input: { paymentId: string; reason?: string
     p_reason: p.data.reason,
   });
   if (error || !data) return fail(error?.message);
-  refresh();
+  revalidatePath("/panel");
   return { ok: true, paymentId: data };
 }
 
@@ -104,7 +104,7 @@ export async function closeCashDay(input: {
     p_note: p.data.note && p.data.note.length >= 3 ? p.data.note : undefined,
   });
   if (error) return fail(error.message) as { ok: false; error: string };
-  refresh();
+  revalidatePath("/panel");
   return { ok: true };
 }
 
@@ -112,7 +112,7 @@ type Simple = { ok: true } | { ok: false; error: string };
 const done = async (p: PromiseLike<{ error: { message: string } | null }>): Promise<Simple> => {
   const { error } = await p;
   if (error) return fail(error.message) as Simple;
-  refresh();
+  revalidatePath("/panel");
   return { ok: true };
 };
 const uuid = z.string().uuid();
