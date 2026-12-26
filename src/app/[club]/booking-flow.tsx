@@ -199,7 +199,7 @@ export function BookingFlow({ club, days, identity }: { club: Club; days: Day[];
     <div className="directa min-h-dvh" data-style={identity?.style} style={{ "--brand": club.color, "--accent": club.accent } as React.CSSProperties}>
       <div className="mx-auto flex min-h-dvh max-w-[460px] flex-col bg-[#fbfcfb] md:max-w-none">
         {identity ? (
-          <IdentityHero identity={identity} slug={club.slug} name={club.name} city={club.city} tagline={club.tagline ?? null} />
+          <IdentityHero identity={identity} slug={club.slug} name={club.name} city={club.city} tagline={club.tagline ?? null} myBookings={false} />
         ) : <ClubHero
           slug={club.slug}
           name={club.name}

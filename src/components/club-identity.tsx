@@ -47,8 +47,10 @@ function Mark({ style }: { style: IdentityStyle }) {
 }
 
 /** Encabezado y portada del club, con el gesto de su estilo: el arco o la letra deportiva. */
-export function IdentityHero({ identity, slug, name, city, tagline, freeToday }: {
+export function IdentityHero({ identity, slug, name, city, tagline, freeToday, myBookings = true }: {
   identity: ClubIdentity; slug: string; name: string; city: string | null; tagline: string | null; freeToday?: string | null;
+  /** Solo los planes que incluyen «Mis reservas» muestran el botón. */
+  myBookings?: boolean;
 }) {
   const title = identity.title ?? tagline ?? "Reserva tu cancha";
   const top = (
@@ -57,7 +59,7 @@ export function IdentityHero({ identity, slug, name, city, tagline, freeToday }:
         <Mark style={identity.style} />
         <span><b>{name}</b>{city && <small>{city.split(",")[0]}</small>}</span>
       </Link>
-      <Link href={`/${slug}/mis-reservas`} className="id-mine" prefetch={false}>Mis reservas</Link>
+      {myBookings && <Link href={`/${slug}/mis-reservas`} className="id-mine" prefetch={false}>Mis reservas</Link>}
     </header>
   );
 
