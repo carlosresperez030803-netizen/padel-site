@@ -108,9 +108,9 @@ async function Folio({ params }: { params: PageProps<"/f/[token]">["params"] }) 
               <li key={g.name}><span>{g.name} × {g.quantity}</span><b>{money(g.quantity * g.unit_price_cents)}</b></li>
             ))}
             <li><span>Total</span><b>{money(b.price_cents)} MXN</b></li>
-            {deposit > 0 && <li><span>Anticipo</span><b>{money(deposit)}</b></li>}
+            {live && deposit > 0 && <li><span>Anticipo</span><b>{money(deposit)}</b></li>}
             {b.paid_cents > 0 && <li><span>Pagado</span><b>{money(b.paid_cents)}</b></li>}
-            <li><span>Saldo en el club</span><b>{money(balance)}</b></li>
+            {live && <li><span>Saldo en el club</span><b>{money(balance)}</b></li>}
           </ul>
           </div>
 
